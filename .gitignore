@@ -1,0 +1,25 @@
+# Binaries & build outputs
+bin/
+dist/
+*.exe
+*.out
+*.test
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Terraform & Kube secrets
+*.tfstate
+*.tfstate.*
+.terraform/
+kubeconfig
+*.kubeconfig
+.env
+.env.local
+
+# Temporary benchmark artifacts (keep curated results/<run>/)
+loadtest/*.tmp
+*.log
