@@ -1,0 +1,61 @@
+# Agones Helm Values — Ultra-Lean Profile for Low-RAM Research Host (< 240 MB total control-plane RAM)
+# Chart: agones/agones (pinned version 1.45.0 in deploy script)
+
+gameservers:
+  namespaces:
+    - game-fleet
+  minPort: 7000
+  maxPort: 7011
+
+agones:
+  metrics:
+    prometheusEnabled: true
+    prometheusServiceDiscovery: true
+    stackdriverEnabled: false
+
+  # Disable global HTTP/UDP ping pods (~80 MB saved; not required for Nakama + Multi-Room local/LAN benchmark)
+  ping:
+    install: false
+
+  # Right-size Agones Controller (single replica)
+  controller:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 160Mi
+
+  # Right-size Agones Extensions (webhooks & FleetAutoscaler sync)
+  extensions:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 48Mi
+      limits:
+        cpu: 150m
+        memory: 128Mi
+
+  # Scale Agones Allocator down from default 3 HA replicas -> 1 replica (saves ~120 MB RAM immediately)
+  allocator:
+    install: true
+    replicas: 1
+    service:
+      serviceType: ClusterIP
+    resources:
+      requests:
+        cpu: 15m
+        memory: 40Mi
+      limits:
+        cpu: 150m
+        memory: 96Mi
+
+  # Shrink per-Pod Agones SDK Sidecar container so every GameServer Pod stays featherweight
+  sdkServer:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      cpu: 50m
+      memory: 48Mi
