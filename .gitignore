@@ -1,17 +1,19 @@
-# Binaries & build outputs
+# Binaries, Go plugins & build outputs
 bin/
 dist/
 *.exe
 *.out
 *.test
+*.so
 
-# OS & Editor files
+# OS, WSL backups & Editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+*.bak
 
-# Terraform & Kube secrets
+# Secrets, TLS certificates & Kubernetes configs (NEVER commit credentials!)
 *.tfstate
 *.tfstate.*
 .terraform/
@@ -19,7 +21,27 @@ kubeconfig
 *.kubeconfig
 .env
 .env.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*secret*.yaml
+!infra/k8s/*.yaml
 
-# Temporary benchmark artifacts (keep curated results/<run>/)
+# Heavy Unity project directories (only clean C# scripts belong in demo-unity-bridge/)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+*.csproj
+*.sln
+*.unityproj
+
+# Temporary benchmark & Trivy raw cache artifacts (keep curated results/<run>/)
 loadtest/*.tmp
 *.log
+.trivycache/
