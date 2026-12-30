@@ -1,0 +1,193 @@
+# Zero-Trust Kubernetes NetworkPolicies (Enforced by Calico CNI)
+# - Default-Deny Ingress & Egress in both 'game-backend' and 'game-fleet'
+# - Port 7351 (Nakama Admin Console) and Port 7349 (Internal gRPC) have ZERO Ingress rules -> 100% blocked!
+# - PostgreSQL (5432) accepts traffic strictly from Pod 'app.kubernetes.io/name: nakama' ONLY.
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: game-backend
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: game-backend
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-postgres-db
+  namespace: game-backend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nakama-postgres
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nakama
+      ports:
+        - protocol: TCP
+          port: 5432
+  # Zero egress from PostgreSQL: even if compromised via SQL bug, DB cannot initiate outbound reverse shells
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nakama-zerotrust-policy
+  namespace: game-backend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nakama
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 1. Allow ONLY Edge TLS Ingress Controller to reach Game API Port 7350 (Port 7351 Console is BLOCKED!)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 7350
+    # 2. Allow ONLY Multi-Room GameServer Pods in 'game-fleet' to report Cheat/Strike Ban Audits to Port 7350
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: game-fleet
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: multiroom-gameserver
+      ports:
+        - protocol: TCP
+          port: 7350
+    # 3. Allow ONLY Prometheus in 'monitoring' namespace to scrape :9100 metrics
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9100
+  egress:
+    # 1. Connect to isolated PostgreSQL 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nakama-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # 2. Reach Kubernetes API Server (for RBAC GameServerAllocation CRD calls)
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: game-fleet
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: game-fleet-zerotrust-policy
+  namespace: game-fleet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: multiroom-gameserver
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 1. Allow direct UDP game packets on containerPort 7000 (mapped from hostPort 7000-7011)
+    - ports:
+        - protocol: UDP
+          port: 7000
+    # 2. Allow Prometheus in 'monitoring' to scrape Anti-Cheat & Pod Resize metrics (:9100)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9100
+  egress:
+    # 1. DNS lookup
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # 2. Agones SDK Sidecar communication to Agones Controller / K8s API + Strike Audit webhook to Nakama:7350
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agones-system
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: game-backend
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nakama
+      ports:
+        - protocol: TCP
+          port: 7350
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443

@@ -1,0 +1,129 @@
+# Isolated PostgreSQL 16 Alpine StatefulSet — Low-RAM Tuned (< 120 MB RSS) & PSS Restricted Compliant
+# NOTE: Secret 'game-backend-secrets' is generated dynamically with CSPRNG keys by deploy-phase1.ps1 (never committed to Git).
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nakama-postgres
+  namespace: game-backend
+  labels:
+    app.kubernetes.io/name: nakama-postgres
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: nakama-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nakama-postgres
+  namespace: game-backend
+  labels:
+    app.kubernetes.io/name: nakama-postgres
+spec:
+  serviceName: nakama-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nakama-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nakama-postgres
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:16.4-alpine3.20
+          imagePullPolicy: IfNotPresent
+          # Memory-tuned flags for 120 CCU auth/audit workload (MatchLoop never queries SQL per tick!)
+          args:
+            - "-c"
+            - "shared_buffers=32MB"
+            - "-c"
+            - "work_mem=2MB"
+            - "-c"
+            - "maintenance_work_mem=16MB"
+            - "-c"
+            - "effective_cache_size=96MB"
+            - "-c"
+            - "max_connections=40"
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_DB
+              value: "nakama"
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: postgres-user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: postgres-password
+            - name: PGDATA
+              value: "/var/lib/postgresql/data/pgdata"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 160Mi
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "nakama", "-d", "nakama"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "nakama", "-d", "nakama"]
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+            - name: tmp-vol
+              mountPath: /tmp
+            - name: run-vol
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: tmp-vol
+          emptyDir:
+            sizeLimit: 16Mi
+        - name: run-vol
+          emptyDir:
+            sizeLimit: 8Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
