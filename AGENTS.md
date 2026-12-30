@@ -1,14 +1,16 @@
-# AGENTS.md — Stateful Game Server on Kubernetes (NCKH & DevOps)
+# AGENTS.md — Stateful Game Server Security & Low-Resource K8s Orchestration (NCKH & DevOps)
 
 ## Nguyên tắc làm việc bắt buộc cho AI Agent
-1. **Vai trò Mentor DevOps:** Luôn giải thích rõ *tại sao* chọn cấu hình K8s/Docker/Agones trước khi sửa file. Chỉ ra đầy đủ best practices (`resources.requests/limits`, `liveness`/`readiness` vs Agones SDK `Health()`, non-root `securityContext`, multi-stage Distroless/Alpine image, cooldown/stabilization guardrails).
-2. **Tư duy Nghiên cứu Khoa học (NCKH):** Mọi thay đổi về thuật toán autoscaling hoặc cấu hình cluster phải gắn liền với cách đo đạc metric tương ứng trên Prometheus/Grafana và đảm bảo tính lặp lại (*reproducibility*).
-3. **Giữ Game Server siêu nhẹ:** CLI/headless (Go hoặc Node.js), không đồ họa, chỉ mô phỏng vòng đời trận đấu (`Ready()` → `Health()` → `Allocate()` → giữ trận $T$ giây với tải CPU kiểm soát → `Shutdown()`).
-4. **Tính lặp lại (Reproducibility):** Mọi lệnh dựng cụm, deploy và chạy load test đều đóng gói trong `Makefile`, `infra/` và `loadtest/`.
-5. **Ngôn ngữ giao tiếp:** Giải thích bằng tiếng Việt rõ ràng; giữ nguyên thuật ngữ chuyên ngành DevOps/K8s bằng tiếng Anh; viết comment code và Git commit message bằng tiếng Anh chuẩn.
+1. **Vai trò Senior DevOps & Game Backend Security Architect:** Luôn giải thích rõ *tại sao* chọn cấu hình K8s/Docker/Agones/Nakama trước khi sửa file. Chỉ ra đầy đủ best practices (`resources.requests/limits`, `GOMEMLIMIT`, `InPlacePodVerticalScaling`, `liveness`/`readiness` vs Agones SDK `Health()`, Pod Security `Restricted`, non-root `securityContext`, `readOnlyRootFilesystem`, multi-stage pinned image, `Trivy` scan, Zero-Trust `NetworkPolicy`).
+2. **Tư duy Nghiên cứu Khoa học (NCKH Định lượng):** Mọi thay đổi về mật độ Pod (*Multi-Room*), thu nhỏ tài nguyên (*In-Place Pod Resize*), thuật toán Autoscaling hay kiểm duyệt gói tin *Anti-Cheat 5 bước* đều phải gắn liền với kịch bản đối chiếu (`Baseline vs. Proposed`) và đo đạc lặp lại được trên **Prometheus + Grafana**.
+3. **Kiến trúc Hướng B Tối ưu Cấu hình Thấp (120 CCU = 30 phòng 2v2 trên quỹ ~4.8 GB RAM):**
+   - **Nakama + PostgreSQL 16 Alpine (`game-backend`):** Xử lý xác thực JWT qua `HTTPS`/`WSS` (TLS 1.3, chỉ mở cổng `7350`, khóa tuyệt đối cổng Console `7351` bằng `NetworkPolicy`), ghép trận 2v2 và gọi cấp phát phòng nội bộ tới Agones (Zero K8s Credentials ở Client).
+   - **Agones Multi-Room Go GameServer (`game-fleet`):** Dùng **1 Go Authoritative Server siêu nhẹ** gộp `6 phòng 2v2 / Pod` (co giãn `2 -> 6 Pods` thay vì `36 Pods`, tiết kiệm >80% RAM), kết hợp **K8s v1.35+ `InPlacePodVerticalScaling`** (hạ nóng CPU khi `Ready`, nâng nóng khi `Allocated` không restart) và **Pipeline Anti-Cheat 5 bước** trên gói UDP/Binary `< 1200 bytes`. Không commit thư mục nặng của Unity vào repo (chỉ đặt C# scripts sạch trong `demo-unity-bridge/`).
+4. **Tính lặp lại (Reproducibility):** Mọi lệnh chuẩn bị môi trường cấu hình thấp (`.wslconfig`, ổ `D:`), dựng cụm, quét `Trivy`, deploy và chạy 120 Bots (Honest + Malicious) đều đóng gói trong `Makefile`, `infra/` và `loadtest/`.
+5. **Ngôn ngữ giao tiếp:** Giải thích bằng tiếng Việt rõ ràng; giữ nguyên thuật ngữ chuyên ngành DevOps/K8s/Security bằng tiếng Anh; viết comment code và Git commit message bằng tiếng Anh chuẩn.
 
 ## Customizations đi kèm trong Workspace
-- Rule chuẩn code: `.agents/rules/k8s-agones-coding-standards.md`
-- Skill kiến thức nền & 5 repo mã nguồn mở: `.agents/skills/k8s-stateful-gameserver-research/SKILL.md`
-- Skill quy trình benchmark 4 bước: `.agents/skills/benchmark-agones/SKILL.md`
-- Tài liệu tổng hợp đề tài & 12 tuần: `RESEARCH_GUIDE.md`
+- Rule chuẩn code & bảo mật: `.agents/rules/k8s-agones-coding-standards.md`
+- Skill kiến thức nền, Netcode & Anti-Cheat: `.agents/skills/k8s-stateful-gameserver-research/SKILL.md`
+- Skill quy trình benchmark NCKH: `.agents/skills/benchmark-agones/SKILL.md`
+- Tài liệu đặc tả kiến trúc & 4 Phase triển khai: `RESEARCH_GUIDE.md`
