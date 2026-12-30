@@ -1,0 +1,75 @@
+# kube-prometheus-stack Helm Values — Lean Research Profile (< 360 MB total RAM)
+# Retains full Prometheus scraping + Grafana dashboards for NCKH experiments while shedding heavy unused components.
+
+alertmanager:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 15m
+      memory: 40Mi
+    limits:
+      cpu: 150m
+      memory: 96Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 20Mi
+    limits:
+      cpu: 80m
+      memory: 48Mi
+
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    retentionSize: "512MB"
+    walCompression: true
+    scrapeInterval: 10s
+    evaluationInterval: 10s
+    # Discover ServiceMonitors across game-backend, game-fleet, agones-system, and ingress-nginx
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        cpu: 400m
+        memory: 384Mi
+
+grafana:
+  enabled: true
+  defaultDashboardsEnabled: false
+  sidecar:
+    dashboards:
+      enabled: true
+    datasources:
+      enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      cpu: 250m
+      memory: 192Mi

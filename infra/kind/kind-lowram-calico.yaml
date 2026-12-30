@@ -1,0 +1,63 @@
+# Kind cluster tuned for Low-RAM host (~3.8 GB WSL2 cap) + Zero-Trust NetworkPolicy + Agones Multi-Room UDP
+# Kubernetes v1.35.0 enables InPlacePodVerticalScaling as Stable (GA) by default.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: gameserver-zerotrust
+networking:
+  # Disable kindnet because kindnet DOES NOT enforce Kubernetes NetworkPolicies!
+  # Calico CNI will be installed immediately after cluster creation for real Zero-Trust isolation.
+  disableDefaultCNI: true
+  podSubnet: "192.168.0.0/16"
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.35.0
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            max-pods: "65"
+            eviction-hard: "memory.available<150Mi,nodefs.available<5%"
+    extraPortMappings:
+      # Edge Ingress HTTPS / WSS (TLS 1.3) -> exposed on localhost:8443 to avoid Windows port 443 collisions
+      - containerPort: 30443
+        hostPort: 8443
+        protocol: TCP
+      # Direct hostPort UDP range for Agones Multi-Room GameServer Pods (6 rooms x 2v2 per Pod -> 6 Pods = 120 CCU)
+      # 12 ports provide 2x headroom for Zero-Downtime Rolling Updates (v1 -> v2) and Baseline comparisons.
+      - containerPort: 7000
+        hostPort: 7000
+        protocol: UDP
+      - containerPort: 7001
+        hostPort: 7001
+        protocol: UDP
+      - containerPort: 7002
+        hostPort: 7002
+        protocol: UDP
+      - containerPort: 7003
+        hostPort: 7003
+        protocol: UDP
+      - containerPort: 7004
+        hostPort: 7004
+        protocol: UDP
+      - containerPort: 7005
+        hostPort: 7005
+        protocol: UDP
+      - containerPort: 7006
+        hostPort: 7006
+        protocol: UDP
+      - containerPort: 7007
+        hostPort: 7007
+        protocol: UDP
+      - containerPort: 7008
+        hostPort: 7008
+        protocol: UDP
+      - containerPort: 7009
+        hostPort: 7009
+        protocol: UDP
+      - containerPort: 7010
+        hostPort: 7010
+        protocol: UDP
+      - containerPort: 7011
+        hostPort: 7011
+        protocol: UDP
