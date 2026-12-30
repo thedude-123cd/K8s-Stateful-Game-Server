@@ -1,0 +1,99 @@
+# Agones Multi-Room GameServer Fleet Blueprint — Low-Resource Pod Down-Scaling + K8s v1.35+ In-Place Resize
+# - Density: 1 Pod hosts up to 6 concurrent 2v2 rooms (24 players) -> 5 Allocated + 1 Ready = 6 Pods for 120 CCU!
+# - Hibernation Ready Tier: Pods start at 10m CPU request / 40m CPU limit.
+# - Active Combat Tier: Patched in-place via pods/resize to 80m request / 250m limit upon Allocation (0% restart!).
+---
+apiVersion: agones.dev/v1
+kind: Fleet
+metadata:
+  name: multiroom-arena-2v2
+  namespace: game-fleet
+  labels:
+    app.kubernetes.io/name: multiroom-gameserver
+spec:
+  # Start lean with 2 Multi-Room Pods (capacity for 12 rooms = 48 players idle-ready; scales to 6 Pods for 120 CCU)
+  replicas: 2
+  # Packed bin-packing minimizes active node footprint; switchable to Distributed for NCKH scheduling benchmark
+  scheduling: Packed
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: multiroom-gameserver
+        density-tier: multiroom-6x2v2
+    spec:
+      ports:
+        - name: game-udp
+          portPolicy: Dynamic
+          containerPort: 7000
+          protocol: UDP
+      health:
+        disabled: false
+        initialDelaySeconds: 5
+        periodSeconds: 5
+        failureThreshold: 3
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: multiroom-gameserver
+        spec:
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: gameserver
+              # Built in Phase 2 via multi-stage Distroless Dockerfile and scanned with Trivy
+              image: stateful-gs/multiroom-gameserver:0.1.0
+              imagePullPolicy: IfNotPresent
+              # Kubernetes v1.35+ GA In-Place Pod Vertical Scaling policy:
+              # Allows dynamic CPU scale-down (Ready hibernation) & scale-up (Allocated active) WITHOUT restarting Pod!
+              resizePolicy:
+                - resourceName: cpu
+                  restartPolicy: NotRequired
+                - resourceName: memory
+                  restartPolicy: NotRequired
+              env:
+                - name: MAX_ROOMS_PER_POD
+                  value: "6"
+                - name: PLAYERS_PER_ROOM
+                  value: "4"
+                - name: TICK_RATE_HZ
+                  value: "20"
+                # Force Go GC to keep RSS tightly bounded below 36Mi limit
+                - name: GOMEMLIMIT
+                  value: "28MiB"
+                - name: GOGC
+                  value: "50"
+              ports:
+                - name: metrics
+                  containerPort: 9100
+                  protocol: TCP
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              # Initial Hibernation Tier for Ready (unallocated) Pods
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 20Mi
+                limits:
+                  cpu: 40m
+                  memory: 36Mi
+              volumeMounts:
+                - name: tmp-vol
+                  mountPath: /tmp
+          volumes:
+            - name: tmp-vol
+              emptyDir:
+                sizeLimit: 8Mi
