@@ -1,0 +1,70 @@
+# Zero-Trust Namespaces, Pod Security Standards (PSS), ResourceQuotas & LimitRanges
+# Tuned for a ~3.8 GB WSL2 Kubernetes budget supporting 120 CCU (30 rooms of 2v2).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: game-backend
+  labels:
+    app.kubernetes.io/part-of: stateful-gameserver-research
+    # Enforce Kubernetes Restricted PSS unconditionally on Nakama + PostgreSQL
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: game-backend-quota
+  namespace: game-backend
+spec:
+  hard:
+    pods: "8"
+    requests.cpu: "600m"
+    requests.memory: 448Mi
+    limits.cpu: "1500m"
+    limits.memory: 768Mi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: game-backend-limits
+  namespace: game-backend
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 25m
+        memory: 64Mi
+      default:
+        cpu: 250m
+        memory: 192Mi
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: game-fleet
+  labels:
+    app.kubernetes.io/part-of: stateful-gameserver-research
+    # NOTE (DevOps Security Detail): Kubernetes PSS 'baseline' & 'restricted' forbid hostPorts,
+    # while Agones requires dynamic UDP hostPorts (7000-7011) for sub-0.5ms direct game datapath.
+    # We audit/warn 'restricted' at PSA level and explicitly enforce every other Restricted control
+    # (non-root 65532, readOnlyRootFilesystem, drop ALL capabilities, RuntimeDefault seccomp) in the Fleet spec.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: game-fleet-quota
+  namespace: game-fleet
+spec:
+  hard:
+    # 6 Multi-Room Pods = 36 rooms capacity (144 CCU); cap at 14 Pods for rollout/baseline headroom
+    pods: "14"
+    requests.cpu: "1200m"
+    requests.memory: 768Mi
+    limits.cpu: "3000m"
+    limits.memory: 1280Mi
