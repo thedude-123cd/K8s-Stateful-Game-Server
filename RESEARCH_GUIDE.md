@@ -1,135 +1,107 @@
-# ĐỀ TÀI NGHIÊN CỨU KHOA HỌC & LỘ TRÌNH HỌC DEVOPS
-## Điều phối và Tự động Co giãn Máy chủ Game Trạng thái (Stateful Game Server) trên Kubernetes
-
-> [!NOTE]
-> Tài liệu này kết hợp trọn vẹn đặc tả đề tài của bạn với kiến thức kỹ thuật đã nghiên cứu trực tiếp từ 5 repository mã nguồn mở chuẩn công nghiệp. Đồng thời, toàn bộ quy tắc Mentor DevOps và kiến thức nền đã được nạp vào **Global Antigravity Skill** (`k8s-stateful-gameserver-research`) để Agent tự động áp dụng trong mọi phiên làm việc sau này.
+# ĐẶC TẢ ĐỀ TÀI NCKH & KIẾN TRÚC HỆ THỐNG (HƯỚNG B TỐI ƯU CẤU HÌNH THẤP)
+## Điều phối Tiết kiệm Tài nguyên & Bảo mật Đa tầng cho Stateful Game Server (120 CCU / 30 Phòng 2v2) với Nakama, Kubernetes & Agones
 
 ---
 
-## 1. Tổng quan Bài toán & Kiến trúc Hệ thống
+## 1. Đặt Vấn đề & Giá trị Đóng góp của Đề tài NCKH
 
-### 1.1. Tại sao Kubernetes HPA mặc định thất bại với Stateful Game Server?
-| Khía cạnh | Stateless Web App (HPA mặc định) | Stateful Game Server (Agones + Proposed Webhook) |
-|---|---|---|
-| **Tắt Pod khi Scale-in / Rolling Update** | Tắt Pod bất kỳ, request mới tự chuyển sang Pod khác | **Cấm tắt** Pod đang `Allocated` (đang có người chơi trong trận) → tránh rớt trận giữa chừng |
-| **Tín hiệu co giãn** | Reactive theo `% CPU / RAM` trung bình | Theo **tốc độ cấp phát phòng (`AllocatedReplicas`)** & lượng máy chủ chờ ấm (`Ready` buffer) |
-| **Đột biến tải (*Flash Crowd*)** | Chịu trễ nhẹ vài giây | Pod *Cold Start* làm hỏng trải nghiệm ghép trận (*Allocation Failure* / tăng *P99 Latency*) |
+Triển khai kiến trúc chuẩn công nghiệp gồm **Backend/Matchmaking (Nakama)** tách rời **Dedicated Game Server (Kubernetes + Agones)** thường tiêu tốn lượng RAM rất lớn do chi phí vỏ container và sidecar nhân lên theo từng phòng đấu (`1 Pod = 1 Match`), đồng thời dễ tổn thương trước gian lận gói tin (*Speedhack, Replay, NaN poisoning, Wallhack*) và tấn công hạ tầng (*lộ cổng quản trị `7351`, DoS, lateral movement vào Database*).
 
-### 1.2. Kiến trúc tổng thể (Blueprint)
+Đề tài giải quyết trọn vẹn bài toán trên **máy chủ/laptop cấu hình giới hạn (~4.8 GB RAM khả dụng)** cho quy mô **120 người chơi đồng thời (30 phòng 2v2 ở nhịp `20 Hz`)** thông qua 3 đóng góp kỹ thuật định lượng được:
+
+1. **Tối ưu mật độ & Co giãn Pod hai chiều (Horizontal + In-Place Vertical Down-scaling):**
+   - Thiết kế **Multi-Room Agones Pod** (`6 phòng 2v2 / Pod` = 24 người chơi/Pod) kết hợp ép `GOMEMLIMIT` và tinh chỉnh Control Plane, giảm số lượng Pod vận hành từ `36 Pods` xuống **`2 → 6 Pods`** (tiết kiệm **> 80% RAM**).
+   - Ứng dụng tính năng GA của Kubernetes `v1.35+` (**`InPlacePodVerticalScaling`**): tự động hạ nóng CPU của Pod ở trạng thái chờ (`Ready`) xuống mức ngủ đông (`10m` request / `40m` limit) và nâng nóng lên mức chiến đấu (`80m` request / `250m` limit) ngay khi chuyển sang `Allocated` mà **không khởi động lại Pod (`0%` disconnect)**.
+   - Kết hợp **Custom Webhook `FleetAutoscaler`** dự báo tốc độ lấp đầy slot phòng để mở rộng Pod trước khi cạn buffer.
+2. **Pipeline Kiểm duyệt Chống Hack/Cheat 5 Bước (Application Layer):**
+   - Loại bỏ hoàn toàn mô hình *Client-Authoritative / Relayed*; xử lý `MatchLoop` (`20 Hz`) trên gói nhị phân `< 1200 bytes` qua 5 chốt chặn:
+     1. *Zero-Trust Binary Schema & `NaN`/`Inf` Sanity Check*.
+     2. *`sequence_number` Anti-Replay & Per-Player Token-Bucket Rate Limiting*.
+     3. *Authoritative Kinematics, Cooldown/Mana Check & `OpServerReconcile`*.
+     4. *Team 2v2 Fog-of-War / AoI Selective Broadcast* (triệt tiêu dữ liệu thừa chống Wallhack ESP).
+     5. *Leaky-Bucket Weighted Strike System có Time Decay* (phân biệt thông minh lag/jitter Wi-Fi với hành vi hack thật, giảm tỷ lệ kick oan về `0%`).
+3. **An ninh Hạ tầng Defense-in-Depth (Infrastructure Layer):**
+   - Mã hóa biên **TLS 1.3 (`HTTPS`/`WSS`)** kèm Rate-Limiting chống DoS tại Ingress.
+   - Mạng **Zero-Trust `NetworkPolicy`** trên Calico CNI: `default-deny-all`, chỉ mở cổng Game `7350` từ Ingress vào Nakama, **chặn tuyệt đối cổng Admin Console `7351`**, và cô lập PostgreSQL `5432` chỉ nhận kết nối từ Nakama.
+   - Container & Pod đạt chuẩn **Pod Security Standards `Restricted`** (`non-root UID 65532`, `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, `automountServiceAccountToken: false`), kiểm định CVE & IaC bằng **`Trivy`**.
+
+---
+
+## 2. Sơ đồ Kiến trúc Tổng thể & Ranh giới Bảo mật (Trust Boundaries)
+
 ```mermaid
-flowchart LR
-    Bots["Load Test Bots (Go/k6)\nFlash Crowd & Periodic"] -->|"1. Request Match"| Alloc["Matchmaker Stub / Director\n(Open Match Pattern)"]
-    Alloc -->|"2. GameServerAllocation"| Agones["Agones Controller\n(Fleet + GameServerSet)"]
-    Agones -->|"3. FixedInterval HTTP POST\nFleetAutoscaleReview"| Webhook["Custom Webhook Autoscaler\n(Sliding Window Rate-of-Change\n+ Cooldown Guardrails)"]
-    Webhook -->|"4. FleetAutoscaleResponse\n(scale, target replicas)"| Agones
-    Agones -->|"5. Manage Pods\n(Packed vs Distributed)"| Pods["Stateful GameServer Pods\n(Go Headless + Agones SDK\nReady/Health/Allocate/Shutdown)"]
-    Bots <-->|"6. UDP / WebSocket Match (T sec)"| Pods
-    GitHub["GitHub Actions CI"] -->|"Build & Push Image"| Helm["Helm Chart + Argo CD\n(Zero-Downtime Rollout v1 -> v2)"]
-    Helm --> Agones
-    Agones -->|"Metrics"| Prom["Prometheus"]
-    Pods -->|"cAdvisor/Node Metrics"| Prom
-    Prom --> Graf["Grafana Dashboards\n(NCKH Charts)"]
+flowchart TB
+    subgraph Zone0["Zone 0: Untrusted Internet (120 CCU = 30 Rooms 2v2)"]
+        Unity["Unity Demo Client & 96 Honest Bots\n(Jitter / Burst Simulation)"]
+        Cheat["24 Malicious / Cheat / Flood Bots\n(NaN, Replay, Speedhack, Wallhack, Auth Flood)"]
+    end
+
+    subgraph Zone1["Zone 1: K8s Edge DMZ (ingress-nginx)"]
+        Ing["Ingress Controller (TLS 1.3 HTTPS/WSS)\nAuth RPS & Conn/IP Rate-Limiting\nBlocks Port 7351 Console Completely"]
+    end
+
+    subgraph Zone2["Zone 2: Zero-Trust Backend (ns: game-backend | PSS: Restricted)"]
+        Nakama["Nakama Server Pod (Non-Root, ReadOnlyFS)\nJWT Auth + 2v2 Matchmaker + Ban Audit\nPort 7350 (Game) | Port 7351 (ClusterIP Blocked)"]
+        PG[("PostgreSQL 16 Alpine\n(120MB Low-RAM Tuned)\nNetPol: ONLY from Nakama:5432")]
+    end
+
+    subgraph Zone3["Zone 3: Agones Multi-Room Game Fleet (ns: game-fleet | PSS: Restricted)"]
+        Agones["Agones Controller + Custom Webhook Autoscaler\n+ In-Place Pod CPU Resizer (pods/resize)"]
+        DGS1["Go Multi-Room GameServer Pod #1..5 (Allocated)\n6 Rooms x 2v2 | CPU Boosted 80m-250m\n5-Step Anti-Cheat MatchLoop (20 Hz Binary UDP)"]
+        DGS2["Go Multi-Room GameServer Pod #6 (Ready Buffer)\n0 Rooms | CPU Hibernated 10m-40m"]
+    end
+
+    subgraph Zone4["Zone 4: Lean Observability (ns: monitoring)"]
+        Prom["Lean Prometheus + Grafana (< 380MB RAM)\nAutoscaling, Pod Resize, Anti-Cheat & Ingress 429 Metrics"]
+    end
+
+    Unity & Cheat -->|"1. HTTPS/WSS (TLS 1.3 :443)"| Ing
+    Ing -->|"2. NetPol Allow TCP :7350"| Nakama
+    Nakama -->|"3. Async Auth/Ban SQL :5432"| PG
+    Nakama -->|"4. RBAC GameServerAllocation"| Agones
+    Agones -->|"5. Manage & In-Place Resize"| DGS1 & DGS2
+    Unity & Cheat <-->|"6. Direct hostPort Binary UDP (7000-7019)\nTicket-Authenticated"| DGS1
+    Nakama & Agones & DGS1 & Ing -.->|"7. Scrape :9100 /metrics"| Prom
 ```
 
 ---
 
-## 2. Kiến thức Kỹ thuật Chắt lọc từ 5 Repository Mã nguồn mở
+## 3. Thiết kế 3 Thực nghiệm Đối chiếu Định lượng (NCKH cho 1 Người)
 
-### 2.1. Agones (`agones-dev/agones`) — Nền tảng lõi
-- **Vòng đời Pod với Agones SDK (`examples/simple-game-server/`):**
-  - Agones tự gắn sidecar SDK vào mỗi Pod (`localhost:9357` gRPC / `:9358` HTTP).
-  - Chuỗi trạng thái chuẩn: `Scheduled` → `RequestReady` → `sdk.Ready()` → **`Ready`** → `GameServerAllocation` → **`Allocated`** (được bảo vệ tuyệt đối khỏi Scale-in và Rolling Update!) → hết trận gọi `sdk.Shutdown()` → Pod tự hủy.
-  - `sdk.Health()` gửi ping định kỳ; quá ngưỡng không phản hồi sẽ chuyển `Unhealthy` và được thay thế tự động.
-- **Hợp đồng API cho Custom Webhook Autoscaler (`examples/autoscaler-webhook/`):**
-  - Agones `FleetAutoscaler` gửi HTTP POST JSON `FleetAutoscaleReview` mỗi chu kỳ `fixedInterval` (ví dụ `15s`–`30s`):
-    - **`Request`**: chứa `uid`, `name`, `namespace`, và `status` (`replicas`, `readyReplicas`, `allocatedReplicas`, `reservedReplicas`).
-    - **`Response`**: bắt buộc trả lại đúng `uid`, cờ `scale: bool`, và `replicas: int32` (tổng số replica mong muốn = `Allocated + Dynamic Buffer`).
-- **Thuật toán đề xuất (Sliding Window Rate-of-Change + Safety Guardrails):**
-  - Lưu lịch sử `(t, allocatedReplicas)` trong cửa sổ trượt $W$ giây, tính tốc độ cấp phát $v = \frac{\Delta \text{Allocated}}{\Delta t}$ và gia tốc dương $a = \frac{\Delta v}{\Delta t}$.
-  - Dự báo buffer đón đầu thời gian khởi tạo Pod $T_{\text{cold}}$:
-    $$\text{Buffer}_{\text{target}} = \text{clamp}\left(\lceil B_{\min} + \alpha \cdot \max(v, 0) \cdot T_{\text{cold}} + \beta \cdot \max(a, 0) \rceil,\; B_{\min},\; B_{\max}\right)$$
-  - Áp dụng **Scale-out nhanh / Scale-in có Cooldown** (tham chiếu arXiv:2512.23415 & arXiv:2607.26503) để triệt tiêu dao động (*thrashing*) và luôn giữ `replicas >= allocatedReplicas + B_min`.
-- **Chiến lược lập lịch (`spec.scheduling`):** `Packed` (dồn Pod tối đa vào ít Node để tiết kiệm chi phí & dễ tắt Node rỗng) vs `Distributed` (rải đều Pod trên mọi Node để giảm tranh chấp CPU & tăng chịu lỗi).
-
-### 2.2. Open Match (`googleforgames/open-match`) — Tách rời Matchmaking & Allocation
-- Tách kiến trúc thành 4 thành phần rõ ràng: **Frontend** (nhận `Ticket` từ client), **Match Function / MMF** (gom nhóm người chơi theo luật), **Director** (gọi `FetchMatches` → xin phòng từ Agones → gắn `IP:Port` vào `AssignTickets`), và **Agones** (chỉ lo vòng đời & co giãn GameServer).
-- **Ứng dụng vào đồ án:** Load-test client sẽ đóng vai trò **Director tối giản** gọi `GameServerAllocation`, giữ Game Server hoàn toàn sạch khỏi logic ghép trận.
-
-### 2.3. Thundernetes (`playfab/thundernetes`) — Đối chiếu Kiến trúc & Giám sát
-- Giải pháp mã nguồn mở của Microsoft Azure PlayFab tương đương Agones: dùng khái niệm `standingBy` (tương đương `Ready` buffer) và chuyển `StandingBy -> Active`.
-- **Điểm đắt giá cho Chương 1 & 2 NCKH:** Thundernetes có module thử nghiệm *intelligent `standingBy` server count forecaster* (dự báo tải để điều chỉnh pool chờ) — là luận cứ thực tiễn cực mạnh chứng minh xu hướng *Predictive Buffer* vượt trội hơn buffer tĩnh.
-- Tham khảo chuẩn tách endpoint Prometheus (`Controller Manager :8080/metrics` + `NodeAgent :56001/metrics`) qua `ServiceMonitor` của `kube-prometheus-stack` và bố cục dashboard Grafana theo trạng thái vòng đời server.
-
-### 2.4. AWS Guidance: Agones + Open Match on EKS (`aws-solutions-library-samples/...`)
-- Học cách tổ chức IaC 2 tầng sạch sẽ:
-  1. `infra/cluster/` — Dựng cụm K8s (Kind/K3s cho local; Terraform EKS + VPC cho cloud).
-  2. `infra/platform/` — Cài đặt các add-on nền tảng qua **Helm Charts** (Agones, Prometheus/Grafana, Argo CD, Custom Webhook).
-- **Best practice vận hành:** Tách Node chạy hệ thống (`agones-system`, monitoring) khỏi Node chạy GameServer bằng Kubernetes `taints` / `tolerations` và `nodeSelector`.
-
-### 2.5. Game Networking Resources (`miwarnec/Game-Networking-Resources`)
-- Dùng cho phần mở rộng kiểm thử chịu lỗi mạng:
-  - **Linux (`tc netem`)**: giả lập trễ/jitter/mất gói UDP ngay trên node/container (`tc qdisc add dev eth0 root netem delay 40ms 10ms loss 1%`).
-  - **Windows (`clumsy`)**: giả lập mạng yếu khi test client cục bộ.
+| Thực nghiệm | Baseline (Đối chứng) | Proposed (Đề xuất) | Bộ chỉ số đo đạc (Prometheus / CSV / Trivy) |
+|---|---|---|---|
+| **TN1 — Tối ưu Tài nguyên & Co giãn trên Cấu hình Thấp** | `1-Room/Pod` cố định CPU/RAM + Static Buffer (hoặc K8s CPU HPA) | **`Multi-Room (6 phòng/Pod)` + `GOMEMLIMIT` + `In-Place CPU Resize` + Predictive Webhook** | Tổng RAM tiêu thụ toàn cụm (`MB`), Idle CPU Request Waste (`%`), Allocation Latency P50/P95/P99 (`ms`), Allocation Failure Rate (`%`) |
+| **TN2 — Hiệu quả & Overhead của Anti-Cheat 5 Bước** | Relayed / Naive Server (không lọc AoI, hoặc *Hard-Threshold Kick* khi lệch vị trí) | **5-Step Authoritative Pipeline + Team AoI Filter + Weighted Strike Decay** | Malicious Packet Rejection Rate (`%`), Wallhack Exposure (`%`) & Bandwidth Saved (`%`), **False-Positive Kick Rate (`%`) dưới mạng Jitter**, `MatchLoop` Latency ($\mu\text{s}$) |
+| **TN3 — Bảo mật Hạ tầng Defense-in-Depth & Chống DoS** | Deployment K8s mặc định (HTTP/WS thuần, không `NetworkPolicy`, container root) | **Hardened Zero-Trust Stack** (TLS 1.3, Calico `NetworkPolicy`, PSS `Restricted`, Ingress Rate-Limit, `Trivy`) | Số CVE/Misconfig giảm trên `Trivy`, Lateral Movement Block Rate vào cổng `7351` & `5432` (`100%`), TLS 1.3 RTT Overhead (`ms`), Mid-Match Disconnect Rate khi bị Auth Flood (`0%`) |
 
 ---
 
-## 3. Thiết kế 3 Thực nghiệm Đối chiếu & Công thức Đo đạc (Prometheus / PromQL)
+## 4. Kế hoạch Triển khai 4 Phase
 
-| Thực nghiệm | Nhóm đối chiếu | Mục tiêu chứng minh |
-|---|---|---|
-| **TN1 — Autoscaling** | `K8s CPU HPA` (Baseline) vs `Agones Static Buffer` vs `Custom Webhook (Proposed)` | Giảm *Allocation Failure Rate* & *P99 Latency* khi *Flash Crowd*, đồng thời giảm *Idle Resource Waste* khi thấp điểm |
-| **TN2 — Scheduling** | `Packed` vs `Distributed` | Định lượng đánh đổi giữa mật độ gom Node (tiết kiệm tài nguyên) và độ ổn định CPU / độ trễ trận đấu |
-| **TN3 — Zero-Downtime Rollout** | Rolling Update `v1 → v2` qua GitHub Actions + Helm + Argo CD dưới tải bot liên tục | Chứng minh `Mid-Match Disconnect Rate = 0%` (trận v1 kết thúc tự nhiên, trận mới tự sang v2) |
-
-### Ánh xạ 4 Chỉ số Đánh giá sang Metric thực tế
-1. **`Allocation Failure Rate (%)`**: đếm tỷ lệ request lỗi (`HTTP != 200` / không còn `Ready` server) trên tổng request từ Load Test script.
-2. **`Allocation Latency (P50 / P95 / P99, ms)`**:
-   ```promql
-   histogram_quantile(0.95, sum(rate(agones_gameserver_allocation_latency_duration_seconds_bucket[1m])) by (le)) * 1000
-   ```
-3. **`Idle Resource Waste (%)`**:
-   ```promql
-   sum(agones_fleets_replicas_count{type="ready"}) / clamp_min(sum(agones_fleets_replicas_count{type="total"}), 1) * 100
-   ```
-   *(kết hợp tỷ lệ `container_cpu_usage_seconds_total` so với `kube_pod_container_resource_requests`)*
-4. **`Mid-Match Disconnect Rate (%)`**: đếm số bot bị rớt kết nối UDP/WS trước thời lượng trận $T$ giây trong suốt quá trình Scale-in và Rollout v1 → v2.
+- **Phase 1 (Hiện tại — Môi trường Cấu hình Thấp & Hạ tầng K8s Zero-Trust):**
+  - Thiết lập `.wslconfig` (`memory=3840MB`, swap trên ổ `D:`), kiểm tra/cài đặt `Go`, `Kind`, `Helm`, `Trivy`.
+  - Dựng cấu hình cụm `Kind v1.35.0` + **Calico CNI** + Helm values rút gọn RAM cho **Agones** & **Prometheus/Grafana**.
+  - Áp dụng `Namespace Restricted PSS`, `ResourceQuota`, `PostgreSQL 16 Alpine`, `Nakama Hardened`, 5 `NetworkPolicy` Zero-Trust và `Ingress TLS 1.3` có Rate-Limiting.
+- **Phase 2 (Nakama Matchmaker/Allocator + Go Multi-Room GameServer & Anti-Cheat 5 Bước):**
+  - Viết module Nakama ghép trận 2v2 & xin slot phòng từ Agones kèm `JoinToken` HMAC chống giả mạo kết nối UDP.
+  - Viết `gameserver/` Go hỗ trợ `6 phòng 2v2 / Pod`, giao thức nhị phân `20 Hz`, trọn bộ **5 bước Anti-Cheat** và đóng gói Multi-stage `Dockerfile` quét sạch bằng `Trivy`.
+- **Phase 3 (Custom Webhook Autoscaler + In-Place Pod Resizer + 120-Bot Simulator):**
+  - Viết `autoscaler-webhook/` co giãn số Pod theo tốc độ cấp phát slot và gọi `pods/resize` hạ/nâng nóng CPU cho Pod `Ready` vs `Allocated`.
+  - Viết `loadtest/` (96 Honest Bots có Jitter + 24 Cheat/Flood Bots) và cấu hình Grafana Dashboard + `demo-unity-bridge/`.
+- **Phase 4 (Chạy Thực nghiệm TN1–TN3 & Tổng hợp Báo cáo NCKH):**
+  - Chạy lặp lại tự động qua scripts/`Makefile`, xuất CSV và bảng đối chiếu định lượng.
 
 ---
 
-## 4. Cấu trúc Thư mục Đề xuất & Lộ trình 12 Tuần
-
-```text
-stateful-gameserver-k8s/
-├── AGENTS.md                     # Copy từ phần Nguyên tắc làm việc + Skill
-├── Makefile                      # Lệnh 1-click: cluster-up, deploy, exp1, exp2, exp3, clean
-├── gameserver/                   # Go headless server + Agones SDK + Multi-stage Dockerfile
-├── autoscaler-webhook/           # Custom Go/Python FleetAutoscaler Webhook + unit tests
-├── charts/gameserver-fleet/      # Helm Chart (Fleet, FleetAutoscaler, ServiceMonitor)
-├── gitops/argocd/                # Argo CD Application manifests cho Zero-Downtime Rollout
-├── infra/
-│   ├── kind-config.yaml          # Multi-node Kind cluster (control-plane + system + game workers)
-│   └── install-platform.sh       # Cài Agones, kube-prometheus-stack, Argo CD qua Helm
-├── observability/grafana/        # JSON Dashboards xuất biểu đồ cho báo cáo NCKH
-└── loadtest/                     # Bot Go/k6 sinh tải Periodic + Flash Crowd + xuất CSV/JSON
-```
-
-| Giai đoạn | Tuần | Mục tiêu bàn giao (Deliverables) |
-|---|---|---|
-| **P1: Nền tảng & Container** | Tuần 1–2 | Dựng Go headless Game Server tích hợp Agones SDK; Multi-stage Distroless Dockerfile (non-root); dựng cụm Kind đa node (`Makefile`). |
-| **P2: Agones & Observability** | Tuần 3–4 | Cài Agones + `kube-prometheus-stack`; triển khai `Fleet` + `GameServerAllocation`; dựng Grafana Dashboard theo dõi 4 chỉ số đánh giá. |
-| **P3: Custom Webhook Autoscaler** | Tuần 5–7 | Viết dịch vụ Webhook nhận `FleetAutoscaleReview`; cài đặt thuật toán Sliding Window Rate-of-Change + Cooldown Guardrails; viết unit test mô phỏng Flash Crowd. |
-| **P4: CI/CD GitOps & Load Test** | Tuần 8–9 | Thiết lập GitHub Actions + Helm Chart + Argo CD; viết bộ Bot Load Test sinh tải chuẩn lặp lại (Periodic + Flash Crowd) và tự xuất CSV kết quả. |
-| **P5: Chạy 3 Thực nghiệm & Phân tích** | Tuần 10–11 | Chạy tối thiểu 3–5 lần lặp mỗi kịch bản (TN1, TN2, TN3); tổng hợp P50/P95/P99, đồ thị so sánh đối chiếu & kiểm định thống kê. |
-| **P6: Báo cáo NCKH & Bảo vệ** | Tuần 12 | Hoàn thiện báo cáo khoa học (trích dẫn đầy đủ 8 bài báo mục 6), đóng gói repo tái lập 100% (`reproducible artifact`) & slide demo live. |
-
----
-
-## 5. Danh mục 8 Tài liệu Khoa học Nền tảng (Literature Review)
-1. **Gao et al. (2023)**, *IEEE TSC 16(3)* — Dự báo LSTM + gom máy chủ tiết kiệm 42.5%–44.8% năng lượng so với static over-provisioning.
-2. **Zhao et al. (2021)**, *ACM TOMM 17(2)* — Tối ưu hóa tiến hóa cho bài toán cấp phát máy chủ đồng thời khi nhiều người chơi đăng nhập cùng lúc.
-3. **Gao et al. (2019)**, *IEEE Access 7* — Cơ sở mô hình hóa chi phí cấp phát gắn với QoE trên hạ tầng phân tán.
-4. **MS2M (2025)**, *arXiv:2509.05794* — Thách thức workload Stateful trên K8s và di trú Pod dựa trên checkpointing.
-5. **SHADOW (2026)**, *arXiv:2603.25484* — Chuyển giao không gián đoạn cho StatefulSet (hướng phát triển mở rộng).
-6. **SLO-Driven & Cost-Aware Autoscaling (2025)**, *arXiv:2512.23415* — Kiến trúc co giãn theo SLO và cơ chế guardrail (stabilization/cooldown) chống thrashing.
-7. **Predictive Autoscaling Taxonomy (2026)**, *arXiv:2606.07046* — Hệ thống hóa Predictive Autoscaling dùng Kubernetes CRD và Operator reconciliation.
-8. **Safety-Gated Autoscaling (2026)**, *arXiv:2607.26503* — Nhược điểm độ trễ của Reactive Autoscaling so với Predictive và lớp bảo vệ đa tầng.
+## 5. Danh mục 11 Tài liệu Khoa học Nền tảng
+1. **Gao et al. (2023)**, *IEEE TSC 16(3)* — Dự báo tải động & gom cụm tiết kiệm 42.5%–44.8% tài nguyên so với cấp phát tĩnh.
+2. **Zhao et al. (2021)**, *ACM TOMM 17(2)* — Tối ưu chi phí & độ trễ cấp phát máy chủ đồng thời khi bùng nổ đăng nhập.
+3. **Gao et al. (2019)**, *IEEE Access 7* — Mô hình hóa chi phí cấp phát máy chủ gắn với QoE người chơi.
+4. **MS2M (2025)**, *arXiv:2509.05794* — Thách thức điều phối workload Stateful trên Kubernetes.
+5. **SHADOW (2026)**, *arXiv:2603.25484* — Chuyển giao phiên không gián đoạn cho tải Stateful trên Kubernetes.
+6. **SLO-Driven & Cost-Aware Autoscaling (2025)**, *arXiv:2512.23415* — Co giãn theo SLO kèm cơ chế stabilization/cooldown chống dao động.
+7. **Predictive Autoscaling Taxonomy (2026)**, *arXiv:2606.07046* — Phân loại kiến trúc Predictive Autoscaling dùng CRD & Operator trên K8s.
+8. **Safety-Gated Autoscaling (2026)**, *arXiv:2607.26503* — Khoảng trễ của Reactive Autoscaling và cơ chế bảo vệ đa tầng.
+9. **Claypool & Claypool (2006)**, *Communications of the ACM 49(11)* — Ngưỡng nhạy cảm độ trễ theo hành động người chơi trong game trực tuyến.
+10. **Bernier (2001)**, *GDC / Valve* — Thiết kế giao thức Client/Server Authoritative, Delta Compression, Prediction & Server Reconciliation.
+11. **Boulanger, Kienzle & Verbrugge (2006)**, *ACM SIGCOMM NetGames* — Thuật toán Interest Management (AoI) giảm băng thông và chống lộ thông tin ngoài tầm nhìn.
