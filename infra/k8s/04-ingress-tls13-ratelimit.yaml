@@ -1,0 +1,38 @@
+# Edge Ingress — Mandatory TLS 1.3 (HTTPS / WSS) + Layered Anti-DoS Rate Limiting
+# Exposes ONLY Nakama Game API (7350). Console Port (7351) is completely unmapped and unreachable.
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nakama-edge-tls13
+  namespace: game-backend
+  annotations:
+    # Force TLS 1.3 exclusively (blocks downgrade attacks & older cipher suites)
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1.3"
+    # Anti-DoS & Auth Flood Protection per Client IP
+    nginx.ingress.kubernetes.io/limit-rps: "25"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
+    nginx.ingress.kubernetes.io/limit-connections: "15"
+    # Strict Payload & WebSocket Timeouts
+    nginx.ingress.kubernetes.io/proxy-body-size: "64k"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - game.local
+      secretName: game-edge-tls-secret
+  rules:
+    - host: game.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nakama-game-svc
+                port:
+                  number: 7350

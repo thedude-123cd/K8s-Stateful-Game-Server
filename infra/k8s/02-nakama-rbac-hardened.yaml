@@ -1,0 +1,300 @@
+# Hardened Nakama Backend + Least-Privilege RBAC to Allocate Agones Multi-Room GameServers
+# Separates Game Socket API (7350) from Admin Console (7351 - never exposed via Ingress).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nakama-allocator-sa
+  namespace: game-backend
+automountServiceAccountToken: true
+---
+# Least-privilege RBAC in 'game-fleet': Nakama can ONLY create GameServerAllocations and read GameServers
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agones-match-allocator-role
+  namespace: game-fleet
+rules:
+  - apiGroups: ["allocation.agones.dev"]
+    resources: ["gameserverallocations"]
+    verbs: ["create"]
+  - apiGroups: ["agones.dev"]
+    resources: ["gameservers"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nakama-can-allocate-gameservers
+  namespace: game-fleet
+subjects:
+  - kind: ServiceAccount
+    name: nakama-allocator-sa
+    namespace: game-backend
+roleRef:
+  kind: Role
+  name: agones-match-allocator-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nakama-hardened-config
+  namespace: game-backend
+data:
+  nakama.yml: |
+    name: nakama-zerotrust-1
+    data_dir: "/nakama/data"
+    logger:
+      level: "INFO"
+      stdout: true
+    metrics:
+      prometheus_port: 9100
+      ReportingFreqSec: 10
+    session:
+      token_expiry_sec: 3600
+      refresh_token_expiry_sec: 86400
+    socket:
+      port: 7350
+      protocol: "tcp"
+      # Anti-DoS frame guards: 2v2 matchmaking & control messages never exceed 1 KB
+      max_message_size_bytes: 1024
+      max_request_size_bytes: 16384
+      read_buffer_size_bytes: 2048
+      write_buffer_size_bytes: 2048
+      outgoing_queue_size: 64
+      ping_period_ms: 10000
+      pong_wait_ms: 20000
+    console:
+      port: 7351
+      max_message_size_bytes: 4194304
+    runtime:
+      path: "/nakama/data/modules"
+---
+# Public-facing (via TLS 1.3 Ingress ONLY) Game API Service — Port 7350 + Prometheus Metrics 9100
+apiVersion: v1
+kind: Service
+metadata:
+  name: nakama-game-svc
+  namespace: game-backend
+  labels:
+    app.kubernetes.io/name: nakama
+    service-tier: game-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nakama
+  ports:
+    - name: http-ws-game
+      port: 7350
+      targetPort: 7350
+      protocol: TCP
+    - name: metrics
+      port: 9100
+      targetPort: 9100
+      protocol: TCP
+---
+# Strictly internal Admin Console Service (7351) — Blocked by NetworkPolicy, reachable ONLY via admin port-forward when authorized
+apiVersion: v1
+kind: Service
+metadata:
+  name: nakama-console-internal
+  namespace: game-backend
+  labels:
+    app.kubernetes.io/name: nakama
+    service-tier: admin-console
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nakama
+  ports:
+    - name: console-http
+      port: 7351
+      targetPort: 7351
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nakama
+  namespace: game-backend
+  labels:
+    app.kubernetes.io/name: nakama
+spec:
+  replicas: 1
+  # Recreate prevents double-pod RAM spike on constrained hosts during upgrades
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nakama
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nakama
+    spec:
+      serviceAccountName: nakama-allocator-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: nakama-db-migrate
+          image: heroiclabs/nakama:3.24.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - "/nakama/nakama"
+            - "migrate"
+            - "up"
+            - "--database.address"
+            - "$(DB_ADDRESS)"
+          env:
+            - name: DB_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: nakama-db-address
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          volumeMounts:
+            - name: tmp-vol
+              mountPath: /tmp
+      containers:
+        - name: nakama
+          # Phase 2 replaces this with custom multi-stage image containing the Go 2v2 Allocator & Ban module
+          image: heroiclabs/nakama:3.24.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - "/nakama/nakama"
+            - "--config"
+            - "/nakama/cfg/nakama.yml"
+            - "--database.address"
+            - "$(DB_ADDRESS)"
+            - "--socket.server_key"
+            - "$(SOCKET_SERVER_KEY)"
+            - "--session.encryption_key"
+            - "$(SESSION_ENCRYPTION_KEY)"
+            - "--session.refresh_encryption_key"
+            - "$(REFRESH_ENCRYPTION_KEY)"
+            - "--console.username"
+            - "$(CONSOLE_USERNAME)"
+            - "--console.password"
+            - "$(CONSOLE_PASSWORD)"
+            - "--console.signing_key"
+            - "$(CONSOLE_SIGNING_KEY)"
+          env:
+            - name: GOMEMLIMIT
+              value: "210MiB"
+            - name: GOGC
+              value: "60"
+            - name: AGONES_FLEET_NAMESPACE
+              value: "game-fleet"
+            - name: AGONES_FLEET_NAME
+              value: "multiroom-arena-2v2"
+            - name: JOIN_HMAC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: join-hmac-secret
+            - name: DB_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: nakama-db-address
+            - name: SOCKET_SERVER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: socket-server-key
+            - name: SESSION_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: session-encryption-key
+            - name: REFRESH_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: refresh-encryption-key
+            - name: CONSOLE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: console-username
+            - name: CONSOLE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: console-password
+            - name: CONSOLE_SIGNING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: game-backend-secrets
+                  key: console-signing-key
+          ports:
+            - name: http-ws-game
+              containerPort: 7350
+              protocol: TCP
+            - name: console-http
+              containerPort: 7351
+              protocol: TCP
+            - name: metrics
+              containerPort: 9100
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 112Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 7350
+            initialDelaySeconds: 8
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 7350
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          volumeMounts:
+            - name: nakama-cfg
+              mountPath: /nakama/cfg
+              readOnly: true
+            - name: nakama-data
+              mountPath: /nakama/data
+            - name: tmp-vol
+              mountPath: /tmp
+      volumes:
+        - name: nakama-cfg
+          configMap:
+            name: nakama-hardened-config
+        - name: nakama-data
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: tmp-vol
+          emptyDir:
+            sizeLimit: 16Mi
