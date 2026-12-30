@@ -1,10 +1,10 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Audits and configures a low-RAM Windows 11 + WSL2 host for the Nakama + Agones Zero-Trust K8s research stack.
 .DESCRIPTION
     - Checks free RAM, C:/D: disk headroom, Docker daemon, and CLI toolchain (go, kind, helm, trivy, kubectl).
-    - Optionally writes a memory-capped ~/.wslconfig (3840MB + gradual memory reclaim + swap on D:\wsl-swap).
+    - Optionally writes a memory-capped ~/.wslconfig (3840MB + gradual memory reclaim on C:\Users\...).
     - Optionally installs missing CLI tools non-interactively via winget.
 #>
 [CmdletBinding()]
@@ -65,21 +65,16 @@ if ($CheckOnly) {
 }
 
 if ($ApplyWslConfig) {
-    $swapDir = "D:\wsl-swap"
-    if (-not (Test-Path $swapDir)) {
-        New-Item -ItemType Directory -Path $swapDir -Force | Out-Null
-    }
     if (Test-Path $wslConfigPath) {
         Copy-Item $wslConfigPath "$wslConfigPath.bak" -Force
         Write-Host "Backed up existing .wslconfig to $wslConfigPath.bak"
     }
-    # Cap WSL2 VM at 3840MB with gradual page-cache reclaim so Windows 11 + Unity Client keep ample RAM
+    # Cap WSL2 VM at 3840MB on C:\Users\<user>\.wslconfig with gradual page-cache reclaim
     $wslContent = @"
 [wsl2]
 memory=3840MB
 processors=6
 swap=2GB
-swapFile=D:\\wsl-swap\\wsl-swap.vhdx
 pageReporting=true
 
 [experimental]
@@ -87,7 +82,7 @@ autoMemoryReclaim=gradual
 sparseVhd=true
 "@
     Set-Content -Path $wslConfigPath -Value $wslContent -Encoding UTF8
-    Write-Host "[APPLIED] Wrote low-RAM .wslconfig ($wslConfigPath). Restart WSL/Docker Desktop (`wsl --shutdown`) to take effect." -ForegroundColor Green
+    Write-Host "[APPLIED] Wrote low-RAM .wslconfig ($wslConfigPath). Restart WSL/Docker Desktop (wsl --shutdown) to take effect." -ForegroundColor Green
 }
 
 if ($InstallTools -and $missing.Count -gt 0) {
