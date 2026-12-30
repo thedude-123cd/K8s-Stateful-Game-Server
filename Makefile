@@ -1,4 +1,4 @@
-.PHONY: help env-check env-wsl env-tools cluster-up cluster-up-monitoring security-scan status cluster-down
+﻿.PHONY: help env-check env-wsl env-tools cluster-up cluster-up-monitoring security-scan status cluster-down
 
 POWERSHELL := powershell -ExecutionPolicy Bypass -File
 
@@ -6,7 +6,7 @@ help: ## Show targets for Low-RAM Nakama + Agones Zero-Trust K8s Research Stack
 	@echo "Low-Resource Stateful Game Server & Defense-in-Depth K8s Stack (120 CCU / 30x 2v2)"
 	@echo "Phase 1 Targets:"
 	@echo "  make env-check              - Audit RAM, Disk, .wslconfig, Docker & CLI tools (read-only)"
-	@echo "  make env-wsl                - Write 3840MB memory-capped .wslconfig with swap on D:\\"
+	@echo "  make env-wsl                - Write 3840MB memory-capped .wslconfig in C:\\Users\\<user>\\.wslconfig"
 	@echo "  make env-tools              - Install missing Go, Kind, Helm & Trivy via winget"
 	@echo "  make cluster-up             - Bootstrap Kind v1.35 + Calico + TLS 1.3 + Lean Agones + Nakama/Postgres"
 	@echo "  make cluster-up-monitoring  - Same as cluster-up plus Lean Prometheus & Grafana (< 360MB)"
@@ -17,7 +17,7 @@ help: ## Show targets for Low-RAM Nakama + Agones Zero-Trust K8s Research Stack
 env-check: ## Read-only audit of host resources and tools
 	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -CheckOnly
 
-env-wsl: ## Apply low-RAM .wslconfig (3840MB cap + D:\ swap)
+env-wsl: ## Apply low-RAM .wslconfig (3840MB cap in C:\Users\<user>\.wslconfig)
 	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -ApplyWslConfig
 
 env-tools: ## Install missing Go, Kind, Helm, Trivy via winget
