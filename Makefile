@@ -1,15 +1,42 @@
-.PHONY: help status clean
+.PHONY: help env-check env-wsl env-tools cluster-up cluster-up-monitoring security-scan status cluster-down
 
-help: ## Show available targets for the K8s Stateful Game Server project
-	@echo "Stateful Game Server K8s Research Workspace"
-	@echo "Planned targets (to be populated during Weeks 1-10):"
-	@echo "  make cluster-up     - Create local multi-node Kind cluster"
-	@echo "  make platform-up    - Install Agones, Prometheus/Grafana & Argo CD via Helm"
-	@echo "  make build-gs       - Build multi-stage Game Server Docker image"
-	@echo "  make build-webhook  - Build Custom Webhook Autoscaler image"
-	@echo "  make bench-normal   - Run Steady State + Flash Crowd benchmark"
-	@echo "  make cluster-down   - Tear down local Kind cluster"
+POWERSHELL := powershell -ExecutionPolicy Bypass -File
 
-status: ## Check cluster and Agones pods status
-	kubectl get nodes
-	kubectl get pods -n agones-system
+help: ## Show targets for Low-RAM Nakama + Agones Zero-Trust K8s Research Stack
+	@echo "Low-Resource Stateful Game Server & Defense-in-Depth K8s Stack (120 CCU / 30x 2v2)"
+	@echo "Phase 1 Targets:"
+	@echo "  make env-check              - Audit RAM, Disk, .wslconfig, Docker & CLI tools (read-only)"
+	@echo "  make env-wsl                - Write 3840MB memory-capped .wslconfig with swap on D:\\"
+	@echo "  make env-tools              - Install missing Go, Kind, Helm & Trivy via winget"
+	@echo "  make cluster-up             - Bootstrap Kind v1.35 + Calico + TLS 1.3 + Lean Agones + Nakama/Postgres"
+	@echo "  make cluster-up-monitoring  - Same as cluster-up plus Lean Prometheus & Grafana (< 360MB)"
+	@echo "  make security-scan          - Scan infra/k8s manifests for HIGH/CRITICAL misconfigs with Trivy"
+	@echo "  make status                 - Show cluster nodes, pods, NetworkPolicies & resource usage"
+	@echo "  make cluster-down           - Delete local Kind cluster cleanly"
+
+env-check: ## Read-only audit of host resources and tools
+	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -CheckOnly
+
+env-wsl: ## Apply low-RAM .wslconfig (3840MB cap + D:\ swap)
+	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -ApplyWslConfig
+
+env-tools: ## Install missing Go, Kind, Helm, Trivy via winget
+	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -InstallTools
+
+cluster-up: ## Deploy Phase 1 Zero-Trust K8s stack (core profile)
+	$(POWERSHELL) .\infra\cluster\deploy-phase1.ps1
+
+cluster-up-monitoring: ## Deploy Phase 1 Zero-Trust K8s stack + Lean Prometheus/Grafana
+	$(POWERSHELL) .\infra\cluster\deploy-phase1.ps1 -WithMonitoring -RunTrivyConfigScan
+
+security-scan: ## Run Trivy IaC misconfiguration scan on Kubernetes manifests
+	trivy config .\infra\k8s --severity HIGH,CRITICAL
+
+status: ## Check cluster pods, NetworkPolicies, and Agones status
+	kubectl get nodes -o wide
+	kubectl get pods -A
+	kubectl get networkpolicies -n game-backend
+	kubectl get networkpolicies -n game-fleet
+
+cluster-down: ## Tear down Kind cluster to free all WSL2 RAM
+	kind delete cluster --name gameserver-zerotrust
