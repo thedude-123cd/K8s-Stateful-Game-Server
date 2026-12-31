@@ -56,15 +56,15 @@ function Get-PodReadyCount {
 }
 
 function Get-PodAllocatableCPU {
-    param([string]$Ns, [string]$PodName)
-    $cpu = kubectl -n $Ns get pod $PodName -o jsonpath="{.status.allocatedResources.cpu}" 2>$null
+    param([string]$Ns, [string]$PodName, [string]$ContainerName = "gameserver")
+    $cpu = kubectl -n $Ns get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='$ContainerName')].allocatedResources.cpu}" 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $cpu) { return "N/A" }
     return $cpu
 }
 
 function Get-ContainerRestartCount {
     param([string]$Ns, [string]$PodName, [string]$ContainerName = "gameserver")
-    $rc = kubectl -n $Ns get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name==\"$ContainerName\")].restartCount}" 2>$null
+    $rc = kubectl -n $Ns get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='$ContainerName')].restartCount}" 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $rc) { return -1 }
     return [int]$rc
 }
@@ -127,10 +127,10 @@ Write-Log "Baseline Pods: $($baselinePodNames -join ", ")" -ForegroundColor Gree
 
 $baselineData = @()
 foreach ($pod in $baselinePodNames) {
-    $cpuReq = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name==\"gameserver\")].resources.requests.cpu}" 2>$null
-    $cpuLim = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name==\"gameserver\")].resources.limits.cpu}" 2>$null
-    $memReq = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name==\"gameserver\")].resources.requests.memory}" 2>$null
-    $memLim = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name==\"gameserver\")].resources.limits.memory}" 2>$null
+    $cpuReq = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name=='gameserver')].resources.requests.cpu}" 2>$null
+    $cpuLim = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name=='gameserver')].resources.limits.cpu}" 2>$null
+    $memReq = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name=='gameserver')].resources.requests.memory}" 2>$null
+    $memLim = kubectl -n $Namespace get pod $pod -o jsonpath="{.spec.containers[?(@.name=='gameserver')].resources.limits.memory}" 2>$null
     $restarts = Get-ContainerRestartCount $Namespace $pod
     $phase = Get-PodPhase $Namespace $pod
     $agonesState = Get-PodAgonesState $Namespace $pod
@@ -167,9 +167,19 @@ foreach ($pod in $baselinePodNames) {
 if (-not $targetPod) {
     Write-Log "No Ready pod found for allocation. Creating GameServerAllocation..." -ForegroundColor Yellow
     
-    $gsaYaml = "apiVersion: allocation.agones.dev/v1\nkind: GameServerAllocation\nmetadata:\n  name: test-allocation-$(New-Timestamp)\n  namespace: $Namespace\nspec:\n  required:\n    matchLabels:\n      app.kubernetes.io/name: multiroom-gameserver\n"
+    $gsaYaml = @"
+apiVersion: allocation.agones.dev/v1
+kind: GameServerAllocation
+metadata:
+  name: test-allocation-$(New-Timestamp)
+  namespace: $Namespace
+spec:
+  required:
+    matchLabels:
+      app.kubernetes.io/name: multiroom-gameserver
+"@
     $gsaPath = Join-Path $resultsDir "test-gsa.yaml"
-    $gsaYaml | Out-File $gsaPath -Encoding utf8
+    [System.IO.File]::WriteAllText($gsaPath, $gsaYaml, (New-Object System.Text.UTF8Encoding($false)))
     
     if (-not $DryRun) {
         $allocTimeMs = Measure-CommandMs {
@@ -182,7 +192,7 @@ if (-not $targetPod) {
     
     Write-Log "Waiting for allocation to bind a GameServer..." -ForegroundColor Yellow
     Start-Sleep 10
-    $allocatedPods = kubectl -n $Namespace get pods -l "app.kubernetes.io/name=multiroom-gameserver" -o jsonpath="{.items[?(@.metadata.annotations.agones\.dev/sdk-state==\"Allocated\")].metadata.name}" 2>$null
+    $allocatedPods = kubectl -n $Namespace get pods -l "app.kubernetes.io/name=multiroom-gameserver" -o jsonpath="{.items[?(@.metadata.annotations.agones\.dev/sdk-state=='Allocated')].metadata.name}" 2>$null
     $targetPod = ($allocatedPods -split " ")[0]
 }
 
@@ -237,12 +247,14 @@ if ($targetPod) {
     } | ConvertTo-Json -Depth 6 -Compress)
     
     $patchPath = Join-Path $resultsDir "resize-patch.json"
-    $patchJson | Out-File $patchPath -Encoding utf8
+    [System.IO.File]::WriteAllText($patchPath, $patchJson, (New-Object System.Text.UTF8Encoding($false)))
     
     $resizeTimeMs = 0
     if (-not $DryRun) {
         $resizeTimeMs = Measure-CommandMs {
-            kubectl -n $Namespace patch pod $targetPod --subresource=resize --type=merge -p $patchJson | Out-Null
+            # Strategic Merge Patch avoids replacing spec.containers; --patch-file avoids PS 5.1 quote stripping.
+            kubectl -n $Namespace patch pod $targetPod --subresource=resize --type=strategic --patch-file $patchPath | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "kubectl patch --subresource=resize failed (exit code $LASTEXITCODE)" }
         }
     }
     
@@ -402,8 +414,10 @@ if (-not $DryRun) {
     if (-not $currentReplicas) { $currentReplicas = 2 }
     $newReplicas = [int]$currentReplicas + 1
     
+    $scaleUpPatchPath = Join-Path $resultsDir "scale-up-patch.json"
+    [System.IO.File]::WriteAllText($scaleUpPatchPath, ('{"spec":{"replicas":' + $newReplicas + '}}'), (New-Object System.Text.UTF8Encoding($false)))
     $baselineCreateTimeMs = Measure-CommandMs {
-        kubectl -n $Namespace patch fleet $FleetName --type=merge -p "{\"spec\":{\"replicas\":$newReplicas}}" | Out-Null
+        kubectl -n $Namespace patch fleet $FleetName --type=merge --patch-file $scaleUpPatchPath | Out-Null
         Start-Sleep 5
         kubectl -n $Namespace wait --for=condition=Ready pod -l "app.kubernetes.io/name=multiroom-gameserver" --timeout=120s | Out-Null
     }
@@ -417,7 +431,9 @@ if (-not $DryRun) {
     $metrics["Baseline_NewPod_Creation_ms"] = [math]::Round($baselineCreateTimeMs, 2)
     $metrics["Baseline_NewPod_RestartCount"] = $newPodRestarts
     
-    kubectl -n $Namespace patch fleet $FleetName --type=merge -p "{\"spec\":{\"replicas\":$currentReplicas}}" | Out-Null
+    $scaleDownPatchPath = Join-Path $resultsDir "scale-down-patch.json"
+    [System.IO.File]::WriteAllText($scaleDownPatchPath, ('{"spec":{"replicas":' + $currentReplicas + '}}'), (New-Object System.Text.UTF8Encoding($false)))
+    kubectl -n $Namespace patch fleet $FleetName --type=merge --patch-file $scaleDownPatchPath | Out-Null
 } else {
     Write-Log "Skipping baseline comparison (DryRun)" -ForegroundColor Yellow
     $metrics["Baseline_NewPod_Creation_ms"] = "SKIPPED"
@@ -451,7 +467,30 @@ foreach ($key in $metrics.Keys) {
     "$key,$val,$unit,$notes" | Out-File $csvPath -Encoding utf8 -Append
 }
 
-$md = "# In-Place Pod Vertical Scaling Test Report\n**Test Date:** $(Get-Date -Format \"yyyy-MM-dd HH:mm:ss\")\n**Cluster:** $ClusterName\n**Namespace:** $Namespace\n**Fleet:** $FleetName\n**Results Dir:** $resultsDir\n\n---\n\n## Executive Summary\nThis test verifies Kubernetes v1.35+ **InPlacePodVerticalScaling** (GA) on Agones Multi-Room GameServer Pods.\n- **Hibernation Tier (Ready):** 10m CPU request / 40m CPU limit\n- **Combat Tier (Allocated):** 80m CPU request / 250m CPU limit\n- **Goal:** 0% container restarts during resize (zero mid-match disconnect)\n\n---\n\n## Collected Metrics\n\n| Metric | Value | Unit | Status |\n|--------|-------|------|--------|\n"
+$testDateStr = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+$md = @"
+# In-Place Pod Vertical Scaling Test Report
+**Test Date:** $testDateStr
+**Cluster:** $ClusterName
+**Namespace:** $Namespace
+**Fleet:** $FleetName
+**Results Dir:** $resultsDir
+
+---
+
+## Executive Summary
+This test verifies Kubernetes v1.35+ **InPlacePodVerticalScaling** (GA) on Agones Multi-Room GameServer Pods.
+- **Hibernation Tier (Ready):** 10m CPU request / 40m CPU limit
+- **Combat Tier (Allocated):** 80m CPU request / 250m CPU limit
+- **Goal:** 0% container restarts during resize (zero mid-match disconnect)
+
+---
+
+## Collected Metrics
+
+| Metric | Value | Unit | Status |
+|--------|-------|------|--------|
+"@ + "`n"
 
 foreach ($key in $metrics.Keys) {
     $val = $metrics[$key]
@@ -461,7 +500,7 @@ foreach ($key in $metrics.Keys) {
         elseif ($val -eq "FAIL") { $status = "❌" }
         else { $status = "⚠️" }
     }
-    $md += "| $key | $val |  | $status |\n"
+    $md += "| $key | $val |  | $status |`n"
 }
 
 $md += "`n---`n`n## Phase Details`n`n### Phase 1: Baseline Ready Pods`n"
