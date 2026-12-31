@@ -1,62 +1,109 @@
 //go:build agones_sdk
 
-// Production Agones integration. Build the image with:
-//
-//	go get go.agones.dev/sdk-go@v1.4.0
-//	CGO_ENABLED=0 go build -tags agones_sdk ./cmd/server
-//
-// The Agones sidecar injects AGONES_GAME_SERVER_NAME and exposes the
-// reservation/health endpoints; Reserve/Allocate/Health/Shutdown map 1:1 to
-// the SDK StandardGameserver API.
+// Package sdkadapter (agones_sdk build tag) talks directly to the official
+// Agones SDK sidecar HTTP API (localhost:9358 / AGONES_SDK_HTTP_PORT) with ZERO
+// external Go dependencies — keeping the Distroless image tiny (~15 MB) and
+// avoiding heavy gRPC/Kubernetes transitive trees inside a 36Mi-limited Pod.
 package sdkadapter
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
-
-	sdkserver "go.agones.dev/sdk-go/pkg/sdkservers"
+	"net/http"
+	"os"
+	"time"
 )
 
 type agonesLifecycle struct {
-	gs         *sdkserver.StandardGameserver
+	baseURL    string
+	name       string
+	client     *http.Client
 	logger     *slog.Logger
 	onAllocate func()
 	allocated  bool
 }
 
-// New creates the real Agones SDK lifecycle adapter.
-func New(ctx context.Context, logger *slog.Logger, onAllocate func()) (Lifecycle, error) {
+// New creates the zero-dependency Agones SDK sidecar HTTP lifecycle adapter.
+func New(logger *slog.Logger, onAllocate func()) Lifecycle {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	gs, err := sdkserver.NewStandardGameserver(ctx, sdkserver.WithGameServerNameFromEnv())
-	if err != nil {
-		return nil, err
+	port := os.Getenv("AGONES_SDK_HTTP_PORT")
+	if port == "" {
+		port = "9358"
 	}
-	return &agonesLifecycle{gs: gs, logger: logger, onAllocate: onAllocate}, nil
+	name := os.Getenv("AGONES_GAME_SERVER_NAME")
+	if name == "" {
+		name = "agones-gameserver"
+	}
+	return &agonesLifecycle{
+		baseURL:    "http://127.0.0.1:" + port,
+		name:       name,
+		client:     &http.Client{Timeout: 3 * time.Second},
+		logger:     logger,
+		onAllocate: onAllocate,
+	}
 }
 
+func (a *agonesLifecycle) post(ctx context.Context, path string, body []byte) error {
+	if body == nil {
+		body = []byte("{}")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.baseURL+path, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := a.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("agones sdk %s returned HTTP %d", path, resp.StatusCode)
+	}
+	return nil
+}
+
+// Ready marks the GameServer Ready to receive allocations (POST /ready).
+func (a *agonesLifecycle) Ready(ctx context.Context) error {
+	return a.post(ctx, "/ready", []byte("{}"))
+}
+
+// Reserve marks the GameServer Reserved for 10 seconds (POST /reserve).
 func (a *agonesLifecycle) Reserve(ctx context.Context) error {
-	_, err := a.gs.Reserve(ctx)
-	return err
+	return a.post(ctx, "/reserve", []byte(`{"seconds":10}`))
 }
 
+// Allocate marks the GameServer Allocated (POST /allocate) and triggers Pre-Warm callback once.
 func (a *agonesLifecycle) Allocate(ctx context.Context) error {
 	if a.allocated {
 		return nil
 	}
-	a.allocated = true
-	if _, err := a.gs.Allocate(ctx); err != nil {
+	if err := a.post(ctx, "/allocate", []byte("{}")); err != nil {
 		return err
 	}
+	a.allocated = true
 	if a.onAllocate != nil {
 		a.onAllocate()
 	}
 	return nil
 }
 
-func (a *agonesLifecycle) Health() { a.gs.Health() }
+// Health sends a heartbeat ping to the Agones sidecar (POST /health).
+func (a *agonesLifecycle) Health() {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := a.post(ctx, "/health", []byte("{}")); err != nil {
+		a.logger.Warn("agones health ping failed", "err", err)
+	}
+}
 
-func (a *agonesLifecycle) Shutdown(ctx context.Context) error { return a.gs.Shutdown(ctx) }
+// Shutdown cleanly terminates the GameServer Pod (POST /shutdown).
+func (a *agonesLifecycle) Shutdown(ctx context.Context) error {
+	return a.post(ctx, "/shutdown", []byte("{}"))
+}
 
-func (a *agonesLifecycle) Name() string { return a.gs.Name() }
+func (a *agonesLifecycle) Name() string { return a.name }

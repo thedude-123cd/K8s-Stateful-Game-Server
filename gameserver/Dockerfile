@@ -20,11 +20,9 @@ RUN go mod download
 
 COPY . .
 
-# Build the hermetic static binary (CGO_ENABLED=0).
-# Note: Replace internal/sdkadapter/agones.go import with official agones.dev/agones/sdks/go
-# (or localhost:9358 HTTP sidecar client) before building with -tags agones_sdk.
+# Build the zero-dependency static binary with real Agones HTTP sidecar SDK (localhost:9358).
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" \
+    go build -trimpath -ldflags="-s -w" -tags agones_sdk \
     -o /out/multiroom-gameserver ./cmd/server
 
 # ---- Stage 2: runtime (distroless static, non-root 65532) ----
