@@ -48,3 +48,4 @@ kubeconfig
 loadtest/*.tmp
 *.log
 .trivycache/
+.gocache/

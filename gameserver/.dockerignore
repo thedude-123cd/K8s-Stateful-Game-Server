@@ -1,0 +1,8 @@
+# Keep the build context lean and never ship VCS/metadata into the image.
+.git
+.gitignore
+*.md
+Makefile
+*_test.go
+bin/
+obj/
