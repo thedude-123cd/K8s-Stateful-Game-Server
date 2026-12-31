@@ -1,0 +1,69 @@
+{
+  "title": "Stateful GameServer K8s — Low-RAM & Zero-Trust NCKH Dashboard",
+  "uid": "nckh-gs-zerotrust-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "tags": ["agones", "nakama", "nckh", "anti-cheat", "in-place-resize"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "TN1 — Fleet Replicas (Allocated vs Ready Buffer vs Desired)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "agones_fleets_replicas_count{name=\"multiroom-arena-2v2\",type=\"allocated\"}", "legendFormat": "Allocated" },
+        { "expr": "agones_fleets_replicas_count{name=\"multiroom-arena-2v2\",type=\"ready\"}", "legendFormat": "Ready Buffer" },
+        { "expr": "agones_fleets_replicas_count{name=\"multiroom-arena-2v2\",type=\"desired\"}", "legendFormat": "Desired" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "TN1 — Allocation Latency P50 / P95 / P99 (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(agones_gameserver_allocation_latency_duration_seconds_bucket[1m])) by (le)) * 1000", "legendFormat": "P50 (ms)" },
+        { "expr": "histogram_quantile(0.95, sum(rate(agones_gameserver_allocation_latency_duration_seconds_bucket[1m])) by (le)) * 1000", "legendFormat": "P95 (ms)" },
+        { "expr": "histogram_quantile(0.99, sum(rate(agones_gameserver_allocation_latency_duration_seconds_bucket[1m])) by (le)) * 1000", "legendFormat": "P99 (ms)" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "TN1 — CPU CFS Throttled Periods (Pre-Warm Resize Check)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "sum(rate(container_cpu_cfs_throttled_periods_total{namespace=\"game-fleet\",container=\"gameserver\"}[1m])) by (pod)", "legendFormat": "{{pod}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "TN1 — Idle Ready Buffer Waste (%)",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "sum(agones_fleets_replicas_count{type=\"ready\"}) / clamp_min(sum(agones_fleets_replicas_count{type=\"total\"}), 1) * 100", "legendFormat": "Idle Waste %" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "TN2 — GameServer Tick Duration P99 (ms, Target < 50ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        { "expr": "histogram_quantile(0.99, sum(rate(gameserver_tick_duration_seconds_bucket[1m])) by (le)) * 1000", "legendFormat": "Tick P99 (ms)" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "TN2 — Anti-Cheat Packet Rejections & Strikes",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "sum(rate(gameserver_anticheat_rejected_total[1m])) by (reason)", "legendFormat": "Rejected: {{reason}}" },
+        { "expr": "sum(rate(gameserver_anticheat_kicks_total[1m]))", "legendFormat": "Kicks/s" }
+      ]
+    }
+  ]
+}

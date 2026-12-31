@@ -20,12 +20,11 @@ RUN go mod download
 
 COPY . .
 
-# Production builds wire the real Agones SDK lifecycle behind the agones_sdk
-# build tag. The SDK is fetched here (image builds have network access) so the
-# repository itself stays dependency-free and unit tests remain hermetic.
-RUN go get go.agones.dev/sdk-go@v1.4.0 \
- && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" -tags agones_sdk \
+# Build the hermetic static binary (CGO_ENABLED=0).
+# Note: Replace internal/sdkadapter/agones.go import with official agones.dev/agones/sdks/go
+# (or localhost:9358 HTTP sidecar client) before building with -tags agones_sdk.
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w" \
     -o /out/multiroom-gameserver ./cmd/server
 
 # ---- Stage 2: runtime (distroless static, non-root 65532) ----
