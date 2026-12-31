@@ -8,9 +8,11 @@
    - **Agones Multi-Room Go GameServer (`game-fleet`):** Dùng **1 Go Authoritative Server siêu nhẹ** gộp `6 phòng 2v2 / Pod` (co giãn `2 -> 6 Pods` thay vì `36 Pods`, tiết kiệm >80% RAM), kết hợp **K8s v1.35+ `InPlacePodVerticalScaling`** (hạ nóng CPU khi `Ready`, nâng nóng khi `Allocated` không restart) và **Pipeline Anti-Cheat 5 bước** trên gói UDP/Binary `< 1200 bytes`. Không commit thư mục nặng của Unity vào repo (chỉ đặt C# scripts sạch trong `demo-unity-bridge/`).
 4. **Tính lặp lại (Reproducibility):** Mọi lệnh chuẩn bị môi trường cấu hình thấp (`.wslconfig`, ổ `D:`), dựng cụm, quét `Trivy`, deploy và chạy 120 Bots (Honest + Malicious) đều đóng gói trong `Makefile`, `infra/` và `loadtest/`.
 5. **Ngôn ngữ giao tiếp:** Giải thích bằng tiếng Việt rõ ràng; giữ nguyên thuật ngữ chuyên ngành DevOps/K8s/Security bằng tiếng Anh; viết comment code và Git commit message bằng tiếng Anh chuẩn.
+6. **Đồng bộ Tài liệu & Tri thức (Google Drive + NotebookLM):** Ngay sau khi cập nhật `README.md`, `RESEARCH_GUIDE.md`, tài liệu văn bản, hoặc khi người dùng cung cấp đường dẫn/bài báo khoa học mới, kích hoạt skill `gdrive-notebooklm-sync` để đẩy/cập nhật tệp lên Google Drive (`datcf789@gmail.com`) và thêm nguồn vào NotebookLM (`https://notebook.google.com/notebook/d2842e46-0255-482c-bf4f-a1cac75451e8`).
 
 ## Customizations đi kèm trong Workspace
 - Rule chuẩn code & bảo mật: `.agents/rules/k8s-agones-coding-standards.md`
 - Skill kiến thức nền, Netcode & Anti-Cheat: `.agents/skills/k8s-stateful-gameserver-research/SKILL.md`
 - Skill quy trình benchmark NCKH: `.agents/skills/benchmark-agones/SKILL.md`
+- Skill đồng bộ Google Drive + NotebookLM: `.agents/skills/gdrive-notebooklm-sync/SKILL.md`
 - Tài liệu đặc tả kiến trúc & 4 Phase triển khai: `RESEARCH_GUIDE.md`

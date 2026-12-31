@@ -1,0 +1,1388 @@
+{
+  "total_rooms": 30,
+  "total_bots": 120,
+  "honest_bots": 96,
+  "cheater_bots": 24,
+  "rooms": [
+    {
+      "room_id": "room-01",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0001",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0002",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0003",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0004",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "nan_injection"
+        }
+      ]
+    },
+    {
+      "room_id": "room-02",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0005",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0006",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0007",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0008",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "replay_attack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-03",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0009",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0010",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0011",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0012",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 2.5,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "speedhack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-04",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0013",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0014",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0015",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0016",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 60,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 2,
+          "attack_type": "wallhack_info_request"
+        }
+      ]
+    },
+    {
+      "room_id": "room-05",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0017",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0018",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0019",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0020",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 200,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 1,
+          "burst_size": 10,
+          "attack_type": "auth_flood"
+        }
+      ]
+    },
+    {
+      "room_id": "room-06",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0021",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0022",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0023",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0024",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "nan_injection"
+        }
+      ]
+    },
+    {
+      "room_id": "room-07",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0025",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0026",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0027",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0028",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "replay_attack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-08",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0029",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0030",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0031",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0032",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 2.5,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "speedhack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-09",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0033",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0034",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0035",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0036",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 60,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 2,
+          "attack_type": "wallhack_info_request"
+        }
+      ]
+    },
+    {
+      "room_id": "room-10",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0037",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0038",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0039",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0040",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 200,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 1,
+          "burst_size": 10,
+          "attack_type": "auth_flood"
+        }
+      ]
+    },
+    {
+      "room_id": "room-11",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0041",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0042",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0043",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0044",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "nan_injection"
+        }
+      ]
+    },
+    {
+      "room_id": "room-12",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0045",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0046",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0047",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0048",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "replay_attack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-13",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0049",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0050",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0051",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0052",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 2.5,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "speedhack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-14",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0053",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0054",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0055",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0056",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 60,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 2,
+          "attack_type": "wallhack_info_request"
+        }
+      ]
+    },
+    {
+      "room_id": "room-15",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0057",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0058",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0059",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0060",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 200,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 1,
+          "burst_size": 10,
+          "attack_type": "auth_flood"
+        }
+      ]
+    },
+    {
+      "room_id": "room-16",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0061",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0062",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0063",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0064",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "nan_injection"
+        }
+      ]
+    },
+    {
+      "room_id": "room-17",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0065",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0066",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0067",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0068",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "replay_attack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-18",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0069",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0070",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0071",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0072",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 2.5,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "speedhack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-19",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0073",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0074",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0075",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0076",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 60,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 2,
+          "attack_type": "wallhack_info_request"
+        }
+      ]
+    },
+    {
+      "room_id": "room-20",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0077",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0078",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0079",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0080",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 200,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 1,
+          "burst_size": 10,
+          "attack_type": "auth_flood"
+        }
+      ]
+    },
+    {
+      "room_id": "room-21",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0081",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0082",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0083",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0084",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "nan_injection"
+        }
+      ]
+    },
+    {
+      "room_id": "room-22",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0085",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0086",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0087",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0088",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "replay_attack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-23",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0089",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0090",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0091",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0092",
+          "behavior": "cheater",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 2.5,
+          "jitter_ms": 5,
+          "burst_size": 1,
+          "attack_type": "speedhack"
+        }
+      ]
+    },
+    {
+      "room_id": "room-24",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0093",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0094",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0095",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0096",
+          "behavior": "cheater",
+          "team": "red",
+          "send_rate_hz": 60,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 5,
+          "burst_size": 2,
+          "attack_type": "wallhack_info_request"
+        }
+      ]
+    },
+    {
+      "room_id": "room-25",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0097",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0098",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0099",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0100",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    },
+    {
+      "room_id": "room-26",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0101",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0102",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0103",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0104",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    },
+    {
+      "room_id": "room-27",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0105",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0106",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0107",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0108",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    },
+    {
+      "room_id": "room-28",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0109",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0110",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0111",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0112",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    },
+    {
+      "room_id": "room-29",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0113",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0114",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0115",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0116",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    },
+    {
+      "room_id": "room-30",
+      "tick_rate_hz": 20,
+      "bots": [
+        {
+          "bot_id": "bot-0117",
+          "behavior": "honest",
+          "team": "blue",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0118",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0119",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        },
+        {
+          "bot_id": "bot-0120",
+          "behavior": "honest",
+          "team": "red",
+          "send_rate_hz": 20,
+          "speed_multiplier": 1.0,
+          "jitter_ms": 15,
+          "burst_size": 1,
+          "attack_type": "none"
+        }
+      ]
+    }
+  ]
+}

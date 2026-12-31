@@ -1,0 +1,14 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: nvidia-nim-litellm-proxy
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      - LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY=true
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "1"]
+    mem_limit: 1024m
+    restart: unless-stopped

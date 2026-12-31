@@ -5,6 +5,9 @@ dist/
 *.out
 *.test
 *.so
+.go-cache/
+__pycache__/
+*.pyc
 
 # OS, WSL backups & Editor files
 .DS_Store

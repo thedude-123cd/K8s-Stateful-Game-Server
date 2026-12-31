@@ -1,0 +1,66 @@
+model_list:
+  - model_name: nvidia/nemotron-3-ultra-550b-a55b
+    litellm_params:
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY
+      rpm: 12
+      max_parallel_requests: 2
+
+  - model_name: qwen-backup
+    litellm_params:
+      model: openai/qwen/qwen4-35b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY
+      rpm: 20
+      max_parallel_requests: 2
+
+  - model_name: kimi-backup
+    litellm_params:
+      model: openai/moonshotai/kimi-k3.1-pro
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY
+      rpm: 15
+      max_parallel_requests: 2
+
+  - model_name: nemotron-lightning-backup
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_API_KEY
+      rpm: 20
+      max_parallel_requests: 2
+
+  # - model_name: external-backup
+  #   litellm_params:
+  #     # Example for a second free provider (Mistral / Gemini / Groq) if NVIDIA NIM rate-limits the whole account:
+  #     # model: openai/llama-3.3-70b-versatile
+  #     # api_base: https://api.groq.com/openai/v1
+  #     # api_key: os.environ/GROQ_API_KEY
+  #     # rpm: 20
+  #     # max_parallel_requests: 1
+
+litellm_settings:
+  drop_params: true
+  request_timeout: 180
+
+router_settings:
+  enable_pre_call_checks: true
+  num_retries: 1
+  retry_policy:
+    RateLimitErrorRetries: 0
+    TimeoutErrorRetries: 1
+  retry_after: 10
+  allowed_fails: 1
+  cooldown_time: 60
+  fallbacks:
+    - nvidia/nemotron-3-ultra-550b-a55b:
+        - qwen-backup
+        - kimi-backup
+        - nemotron-lightning-backup
+    - qwen-backup:
+        - kimi-backup
+        - nemotron-lightning-backup
+    - kimi-backup:
+        - qwen-backup
+        - nemotron-lightning-backup

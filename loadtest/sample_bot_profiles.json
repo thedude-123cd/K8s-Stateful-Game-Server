@@ -1,0 +1,46 @@
+{
+  "room_id": "room-01",
+  "tick_rate_hz": 20,
+  "bots": [
+    {
+      "bot_id": "bot-01",
+      "behavior": "honest",
+      "team": "blue",
+      "send_rate_hz": 20,
+      "speed_multiplier": 1.0,
+      "jitter_ms": 15,
+      "burst_size": 1,
+      "attack_type": "none"
+    },
+    {
+      "bot_id": "bot-02",
+      "behavior": "honest",
+      "team": "blue",
+      "send_rate_hz": 20,
+      "speed_multiplier": 1.0,
+      "jitter_ms": 15,
+      "burst_size": 1,
+      "attack_type": "none"
+    },
+    {
+      "bot_id": "bot-03",
+      "behavior": "honest",
+      "team": "red",
+      "send_rate_hz": 20,
+      "speed_multiplier": 1.0,
+      "jitter_ms": 15,
+      "burst_size": 1,
+      "attack_type": "none"
+    },
+    {
+      "bot_id": "bot-04",
+      "behavior": "cheater",
+      "team": "red",
+      "send_rate_hz": 120,
+      "speed_multiplier": 2.5,
+      "jitter_ms": 5,
+      "burst_size": 8,
+      "attack_type": "speedhack_and_packet_spam"
+    }
+  ]
+}
