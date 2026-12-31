@@ -68,3 +68,18 @@ spec:
     requests.memory: 768Mi
     limits.cpu: "3000m"
     limits.memory: 1280Mi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: game-fleet-limits
+  namespace: game-fleet
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 10m
+        memory: 24Mi
+      default:
+        cpu: 50m
+        memory: 48Mi

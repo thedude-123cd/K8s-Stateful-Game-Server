@@ -28,17 +28,23 @@ if ($DryRun) {
 }
 
 Write-Host "Testing lateral movement from default namespace -> nakama-console-internal:7351 (MUST FAIL)..."
+$ErrorActionPreference = "Continue"
 kubectl run zt-probe-7351 --rm -i --restart=Never --image=busybox:1.36.1 -n default -- `
-    sh -c "nc -z -w 3 nakama-console-internal.game-backend.svc.cluster.local 7351" 2>$null
-if ($LASTEXITCODE -eq 0) {
+    sh -c "nc -z -w 3 nakama-console-internal.game-backend.svc.cluster.local 7351" >$null 2>&1
+$ec7351 = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($ec7351 -eq 0) {
     throw "SECURITY FAIL: Port 7351 (Nakama Console) is reachable laterally!"
 }
 Write-Host "[PASS] Port 7351 blocked (100% Lateral Movement Rejected)." -ForegroundColor Green
 
 Write-Host "Testing lateral movement from default namespace -> nakama-postgres:5432 (MUST FAIL)..."
+$ErrorActionPreference = "Continue"
 kubectl run zt-probe-5432 --rm -i --restart=Never --image=busybox:1.36.1 -n default -- `
-    sh -c "nc -z -w 3 nakama-postgres.game-backend.svc.cluster.local 5432" 2>$null
-if ($LASTEXITCODE -eq 0) {
+    sh -c "nc -z -w 3 nakama-postgres.game-backend.svc.cluster.local 5432" >$null 2>&1
+$ec5432 = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($ec5432 -eq 0) {
     throw "SECURITY FAIL: Port 5432 (PostgreSQL) is reachable laterally!"
 }
 Write-Host "[PASS] Port 5432 isolated (100% Lateral Movement Rejected)." -ForegroundColor Green

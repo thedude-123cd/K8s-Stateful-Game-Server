@@ -42,9 +42,12 @@ if ($RunTrivyConfigScan -and (Get-Command "trivy" -ErrorAction SilentlyContinue)
 }
 
 Write-Host "=== [2/7] Creating Kind v1.35.0 Low-RAM Cluster (InPlacePodVerticalScaling GA) ===" -ForegroundColor Cyan
-$existingClusters = kind get clusters 2>$null
+$ErrorActionPreference = "Continue"
+$existingClusters = kind get clusters 2>&1
+$ErrorActionPreference = "Stop"
 if ($existingClusters -notcontains "gameserver-zerotrust") {
     kind create cluster --config "$RepoRoot\infra\kind\kind-lowram-calico.yaml"
+    if ($LASTEXITCODE -ne 0) { throw "kind create cluster failed" }
 } else {
     Write-Host "Cluster 'gameserver-zerotrust' already exists. Reusing context." -ForegroundColor Green
 }
@@ -57,9 +60,11 @@ kubectl -n kube-system set resources daemonset/calico-node --requests=cpu=25m,me
 kubectl -n kube-system rollout status daemonset/calico-node --timeout=180s
 
 Write-Host "=== [4/7] Installing Edge Ingress-NGINX (NodePort 30443 -> localhost:8443 TLS 1.3) ===" -ForegroundColor Cyan
-helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>$null | Out-Null
-helm repo add agones https://agones.dev/chart/stable 2>$null | Out-Null
-helm repo update | Out-Null
+$ErrorActionPreference = "Continue"
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>&1 | Out-Null
+helm repo add agones https://agones.dev/chart/stable 2>&1 | Out-Null
+helm repo update 2>&1 | Out-Null
+$ErrorActionPreference = "Stop"
 
 helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx `
     --namespace ingress-nginx --create-namespace `

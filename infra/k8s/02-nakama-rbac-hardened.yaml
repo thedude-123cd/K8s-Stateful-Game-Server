@@ -43,7 +43,7 @@ metadata:
   namespace: game-backend
 data:
   nakama.yml: |
-    name: nakama-zerotrust-1
+    name: nakama-zt-1
     data_dir: "/nakama/data"
     logger:
       level: "INFO"
