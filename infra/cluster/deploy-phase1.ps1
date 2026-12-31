@@ -105,6 +105,17 @@ if (-not $secretExists) {
     Write-Host "Generated CSPRNG 'game-backend-secrets' in Kubernetes (never written to disk/Git)." -ForegroundColor Green
 }
 
+$fleetSecretExists = kubectl -n game-fleet get secret game-fleet-secrets --ignore-not-found
+if (-not $fleetSecretExists) {
+    $joinSecretB64 = kubectl -n game-backend get secret game-backend-secrets -o jsonpath="{.data.join-hmac-secret}"
+    $joinSecretVal = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($joinSecretB64))
+    kubectl -n game-fleet create secret generic game-fleet-secrets `
+        --from-literal=join-hmac-secret="$joinSecretVal" | Out-Null
+    $joinSecretVal = $null
+    $joinSecretB64 = $null
+    Write-Host "Synchronized 'game-fleet-secrets/join-hmac-secret' from 'game-backend-secrets' (never logged or saved to disk)." -ForegroundColor Green
+}
+
 $tlsExists = kubectl -n game-backend get secret game-edge-tls-secret --ignore-not-found
 if (-not $tlsExists) {
     # Generate self-signed certificate for game.local TLS 1.3 Ingress termination using Windows PowerShell PKI

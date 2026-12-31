@@ -36,6 +36,9 @@ func New(logger *slog.Logger, onAllocate func()) Lifecycle {
 	}
 	name := os.Getenv("AGONES_GAME_SERVER_NAME")
 	if name == "" {
+		name = os.Getenv("GAMESERVER_NAME")
+	}
+	if name == "" {
 		name = "agones-gameserver"
 	}
 	return &agonesLifecycle{

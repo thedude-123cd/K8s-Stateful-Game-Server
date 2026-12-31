@@ -41,8 +41,12 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(logger)
 
+	agonesName := os.Getenv("AGONES_GAME_SERVER_NAME")
+	if agonesName == "" {
+		agonesName = os.Getenv("GAMESERVER_NAME")
+	}
 	var standalone bool
-	flag.BoolVar(&standalone, "standalone", os.Getenv("AGONES_GAME_SERVER_NAME") == "",
+	flag.BoolVar(&standalone, "standalone", agonesName == "",
 		"run without the Agones SDK lifecycle (local development)")
 	flag.Parse()
 
@@ -64,22 +68,16 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	// Agones lifecycle: standalone (no sidecar) or real SDK (build tag agones_sdk).
+	// Build the lifecycle before opening the UDP socket so server.New only binds once.
+	if lifecycle := buildLifecycle(ctx, logger, standalone); lifecycle != nil {
+		cfg.Lifecycle = lifecycle
+	}
+
 	srv, err := server.New(cfg)
 	if err != nil {
 		logger.Error("server init failed", "err", err)
 		os.Exit(1)
-	}
-
-	// Agones lifecycle: standalone (no sidecar) or real SDK (build tag agones_sdk).
-	lifecycle := buildLifecycle(ctx, logger, standalone)
-	if lifecycle != nil {
-		cfg.Lifecycle = lifecycle
-		// Rebuild the server with the lifecycle wired in.
-		srv, err = server.New(cfg)
-		if err != nil {
-			logger.Error("server init failed", "err", err)
-			os.Exit(1)
-		}
 	}
 
 	// Health watchdog: report unhealthy if the tick loop stalls (Agones SDK
@@ -87,6 +85,8 @@ func main() {
 	go healthWatchdog(ctx, logger, srv)
 
 	logger.Info("multi-room gameserver starting",
+		"uid", os.Getuid(),
+		"standalone", standalone,
 		"udp", cfg.UDPAddr, "metrics", cfg.MetricsAddr,
 		"max_rooms", cfg.MaxRooms, "players_per_room", cfg.PlayersPerRoom,
 		"tick_rate_hz", cfg.TickRate)

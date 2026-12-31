@@ -41,7 +41,9 @@ spec:
           labels:
             app.kubernetes.io/name: multiroom-gameserver
         spec:
-          automountServiceAccountToken: false
+          # NOTE (Security Exception): Agones injects 'agones-gameserver-sidecar' using the dedicated
+          # 'agones-sdk' ServiceAccount and requires the mounted token to authenticate to kube-apiserver.
+          automountServiceAccountToken: true
           securityContext:
             runAsNonRoot: true
             runAsUser: 65532
@@ -61,6 +63,15 @@ spec:
                 - resourceName: memory
                   restartPolicy: NotRequired
               env:
+                - name: AGONES_GAME_SERVER_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+                - name: JOIN_TOKEN_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: game-fleet-secrets
+                      key: join-hmac-secret
                 - name: MAX_ROOMS_PER_POD
                   value: "6"
                 - name: PLAYERS_PER_ROOM

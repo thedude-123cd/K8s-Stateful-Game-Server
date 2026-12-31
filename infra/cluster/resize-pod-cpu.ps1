@@ -44,8 +44,30 @@ $patchJson = (@{
     }
 } | ConvertTo-Json -Depth 6 -Compress)
 
-kubectl -n $Namespace patch pod $PodName --subresource=resize --type=merge -p $patchJson
+# Write patch to a temporary UTF-8 file because Windows PowerShell 5.1 strips inner quotes from -p arguments.
+$tmpPatch = Join-Path $env:TEMP ("pod-resize-" + [Guid]::NewGuid().ToString("N") + ".json")
+try {
+    [System.IO.File]::WriteAllText($tmpPatch, $patchJson, (New-Object System.Text.UTF8Encoding($false)))
+    # Use Strategic Merge Patch so Kubernetes merges spec.containers by name rather than replacing the array.
+    kubectl -n $Namespace patch pod $PodName --subresource=resize --type=strategic --patch-file $tmpPatch
+    if ($LASTEXITCODE -ne 0) {
+        throw "kubectl patch --subresource=resize failed (exit code $LASTEXITCODE)"
+    }
+} finally {
+    Remove-Item -Path $tmpPatch -Force -ErrorAction SilentlyContinue
+}
+
+# Wait briefly for kubelet to update allocatedResources after the in-place cgroup resize.
+$deadline = (Get-Date).AddSeconds(15)
+$allocCpu = ""
+do {
+    Start-Sleep -Milliseconds 500
+    $allocCpu = kubectl -n $Namespace get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='gameserver')].allocatedResources.cpu}"
+} while ($allocCpu -ne $reqCpu -and (Get-Date) -lt $deadline)
 
 $afterRestarts = kubectl -n $Namespace get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='gameserver')].restartCount}"
-$allocCpu      = kubectl -n $Namespace get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='gameserver')].allocatedResources.cpu}"
-Write-Host ("Resize applied! Allocated CPU={0} | Restarts after={1} (Zero-Restart Verified)" -f $allocCpu, $afterRestarts) -ForegroundColor Green
+$allocLimCpu   = kubectl -n $Namespace get pod $PodName -o jsonpath="{.status.containerStatuses[?(@.name=='gameserver')].resources.limits.cpu}"
+if ($allocCpu -ne $reqCpu) {
+    throw ("Resize verification failed: expected allocated CPU={0}, got '{1}'" -f $reqCpu, $allocCpu)
+}
+Write-Host ("Resize applied! Allocated CPU req={0}, limit={1} | Restarts after={2} (Zero-Restart Verified)" -f $allocCpu, $allocLimCpu, $afterRestarts) -ForegroundColor Green
