@@ -1,4 +1,4 @@
-﻿.PHONY: help env-check env-wsl env-tools cluster-up cluster-up-monitoring security-scan status cluster-down
+.PHONY: help env-check env-wsl env-tools cluster-up cluster-up-monitoring security-scan status cluster-down gs-test gs-vet gs-image gs-scan
 
 POWERSHELL := powershell -ExecutionPolicy Bypass -File
 
@@ -13,6 +13,11 @@ help: ## Show targets for Low-RAM Nakama + Agones Zero-Trust K8s Research Stack
 	@echo "  make security-scan          - Scan infra/k8s manifests for HIGH/CRITICAL misconfigs with Trivy"
 	@echo "  make status                 - Show cluster nodes, pods, NetworkPolicies & resource usage"
 	@echo "  make cluster-down           - Delete local Kind cluster cleanly"
+	@echo "Phase 2 Targets (gameserver/):"
+	@echo "  make gs-test                - Run hermetic Go unit tests (no network/cluster)"
+	@echo "  make gs-vet                 - Run go vet on the gameserver module"
+	@echo "  make gs-image               - Build multi-room GameServer image (multi-stage, Trivy-ready)"
+	@echo "  make gs-scan                - Trivy scan gameserver/ for HIGH/CRITICAL findings"
 
 env-check: ## Read-only audit of host resources and tools
 	$(POWERSHELL) .\infra\windows\setup-low-ram-env.ps1 -CheckOnly
@@ -40,3 +45,15 @@ status: ## Check cluster pods, NetworkPolicies, and Agones status
 
 cluster-down: ## Tear down Kind cluster to free all WSL2 RAM
 	kind delete cluster --name gameserver-zerotrust
+
+gs-test: ## Run Phase 2 gameserver unit tests (dependency-free, hermetic)
+	cd gameserver && go test ./...
+
+gs-vet: ## Run go vet on the gameserver module
+	cd gameserver && go vet ./...
+
+gs-image: ## Build stateful-gs/multiroom-gameserver:0.1.0 (matches Fleet template)
+	docker build -t stateful-gs/multiroom-gameserver:0.1.0 .\gameserver
+
+gs-scan: ## Trivy scan gameserver/ sources & Dockerfile (HIGH/CRITICAL must be 0)
+	trivy fs .\gameserver --severity HIGH,CRITICAL
