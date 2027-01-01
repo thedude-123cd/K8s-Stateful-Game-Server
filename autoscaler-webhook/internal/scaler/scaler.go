@@ -71,6 +71,18 @@ type sample struct {
 	allocated int32
 }
 
+// SlotsToAllocatedPods converts allocated player slots into the number of
+// partially or fully occupied game-server Pods. Each 2v2 room consumes
+// playersPerRoom slots and every Pod hosts up to roomsPerPod concurrent rooms.
+// Invalid or empty inputs conservatively map to zero Pods.
+func SlotsToAllocatedPods(slots, playersPerRoom, roomsPerPod int) int {
+	if slots <= 0 || playersPerRoom <= 0 || roomsPerPod <= 0 {
+		return 0
+	}
+	rooms := (slots + playersPerRoom - 1) / playersPerRoom
+	return (rooms + roomsPerPod - 1) / roomsPerPod
+}
+
 // Predictor computes desired Fleet replicas from historical allocation snapshots.
 type Predictor struct {
 	cfg             Config
@@ -92,6 +104,12 @@ func (p *Predictor) Evaluate(req *FleetAutoscaleRequest, now time.Time) *FleetAu
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
+	var previousTS time.Time
+	if len(p.samples) > 0 {
+		previousTS = p.samples[len(p.samples)-1].ts
+	}
+	// The new sample is appended after previousTS is captured so acceleration
+	// can use the actual interval between consecutive Evaluate calls.
 	p.samples = append(p.samples, sample{ts: now, allocated: req.Status.AllocatedReplicas})
 	cutoff := now.Add(-p.cfg.Window)
 	keep := 0
@@ -109,10 +127,18 @@ func (p *Predictor) Evaluate(req *FleetAutoscaleRequest, now time.Time) *FleetAu
 		dt := last.ts.Sub(first.ts).Seconds()
 		if dt > 0 {
 			velocity = float64(last.allocated-first.allocated) / dt
-			accel = (velocity - p.lastVelocity) / dt
 		}
 	}
-	p.lastVelocity = velocity
+	// Acceleration is the change in velocity between consecutive evaluations
+	// divided by dt_step (time since the previous Evaluate), not by the whole
+	// sliding window. Dividing by the 90s window severely distorts Flash Crowd.
+	if !previousTS.IsZero() {
+		dtStep := now.Sub(previousTS).Seconds()
+		if dtStep > 0 {
+			accel = (velocity - p.lastVelocity) / dtStep
+			p.lastVelocity = velocity
+		}
+	}
 
 	posV := math.Max(velocity, 0)
 	posA := math.Max(accel, 0)
