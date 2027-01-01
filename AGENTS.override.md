@@ -22,3 +22,4 @@
 - Go `1.27.5`: `C:\Users\datcf\AppData\Local\Programs\go\bin\go.exe`. No `.gocache/` or `gen_*.go`. Clean UTF-8 (no BOM).
 - PS 5.1: NO `&&`/`||`; use `;` + `$LASTEXITCODE`, `${var}:`. NEVER hardcode/print secrets (`NVIDIA_API_KEY`, `DEEPSEEK_API_KEY`, `sk-`, `join-hmac-secret`).
 - **Gate:** Run `.\scripts\verify-deepseek-output.ps1` (`go vet`, `go test -count=1`, AST, `0` `:latest`, `0` secrets). Explain in Vietnamese; code comments in English.
+- **Post-Update Sync:** Write secret-clean report to `docs/reports/YYYYMMDD-HHMMSS-<slug>.md`, stage allowlist only + push GitHub, emit `[CHATGPT_SYNC_REPORT]`.
