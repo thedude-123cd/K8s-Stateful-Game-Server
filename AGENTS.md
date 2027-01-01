@@ -12,7 +12,9 @@
 
 ## Customizations đi kèm trong Workspace
 - Rule chuẩn code & bảo mật: `.agents/rules/k8s-agones-coding-standards.md`
+- Rule cầu nối ChatGPT Workspace: `.agents/rules/chatgpt-workspace-bridge.md`
 - Skill kiến thức nền, Netcode & Anti-Cheat: `.agents/skills/k8s-stateful-gameserver-research/SKILL.md`
 - Skill quy trình benchmark NCKH: `.agents/skills/benchmark-agones/SKILL.md`
 - Skill đồng bộ Google Drive + NotebookLM: `.agents/skills/gdrive-notebooklm-sync/SKILL.md`
 - Tài liệu đặc tả kiến trúc & 4 Phase triển khai: `RESEARCH_GUIDE.md`
+- Hướng dẫn Project ChatGPT Workspace: `docs/CHATGPT_WORKSPACE_INSTRUCTIONS.md`
