@@ -16,6 +16,10 @@ param(
 
     [string]$Model = "",
 
+    [switch]$SkipVerifyGate,
+
+    [switch]$SkipGoTests,
+
     [switch]$DryRun
 )
 
@@ -43,9 +47,17 @@ Write-Host "[OK] LiteLLM Proxy reachable (HTTP 200) | WorkDir: $WorkDir" -Foregr
 
 $logFile = Join-Path $WorkDir "codex-run.log"
 $modelFlag = if ($Model) { "-m `"$Model`"" } else { "" }
+$repoScriptRoot = Split-Path -Parent $PSScriptRoot
+$gateScript = Join-Path $repoScriptRoot "scripts\verify-deepseek-output.ps1"
+if (-not (Test-Path $gateScript)) {
+    $gateScript = Join-Path $WorkDir "scripts\verify-deepseek-output.ps1"
+}
 
 if ($DryRun) {
     Write-Host "[DRY-RUN] Would run in '$WorkDir': codex exec $modelFlag `"$Prompt`" < NUL" -ForegroundColor Cyan
+    if (-not $SkipVerifyGate) {
+        Write-Host "[DRY-RUN] Would run Hard Gate: $gateScript -RepoRoot $WorkDir" -ForegroundColor Cyan
+    }
     exit 0
 }
 
@@ -68,3 +80,18 @@ if ($exitCode -ne 0) {
     throw "codex exec exited with code $exitCode. Check $logFile"
 }
 Write-Host "[DONE] Output saved to $logFile" -ForegroundColor Green
+
+if (-not $SkipVerifyGate) {
+    if (-not (Test-Path $gateScript)) {
+        throw "Verification gate script not found: $gateScript"
+    }
+    Write-Host "=== Running Hard Verification Gate (`verify-deepseek-output.ps1`) ===" -ForegroundColor Cyan
+    $gateArgs = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $gateScript, "-RepoRoot", $WorkDir)
+    if ($SkipGoTests) {
+        $gateArgs += "-SkipGoTests"
+    }
+    & powershell.exe @gateArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Hard verification gate FAILED (exit code $LASTEXITCODE). Fix all [S1]-[S4] violations above."
+    }
+}

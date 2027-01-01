@@ -31,6 +31,14 @@ model_list:
       rpm: 20
       max_parallel_requests: 2
 
+  - model_name: deepseek-coder
+    litellm_params:
+      model: openai/deepseek-coder
+      api_base: https://api.deepseek.com/v1
+      api_key: os.environ/DEEPSEEK_API_KEY
+      rpm: 20
+      max_parallel_requests: 2
+
   # - model_name: external-backup
   #   litellm_params:
   #     # Example for a second free provider (Mistral / Gemini / Groq) if NVIDIA NIM rate-limits the whole account:
@@ -63,4 +71,11 @@ router_settings:
         - nemotron-lightning-backup
     - kimi-backup:
         - qwen-backup
+        - nemotron-lightning-backup
+    - nemotron-lightning-backup:
+        - qwen-backup
+        - kimi-backup
+    - deepseek-coder:
+        - qwen-backup
+        - kimi-backup
         - nemotron-lightning-backup
